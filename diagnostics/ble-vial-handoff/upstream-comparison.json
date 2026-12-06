@@ -1,0 +1,75 @@
+{
+  "upstream_revision": "986017d901c7609a9a79167686524f014effa68a",
+  "personal_revision": "e51404f11589f19d75b05e349ba4fd68b1a84c37",
+  "files": [
+    {
+      "file": "rmk/src/ble/battery_service.rs",
+      "identical": true,
+      "upstream_sha256": "beac8ff09dd07947c5fb515f46551d5f21eaa9f6c4b6b7065fd263ba6de4cd75",
+      "vendor_sha256": "beac8ff09dd07947c5fb515f46551d5f21eaa9f6c4b6b7065fd263ba6de4cd75"
+    },
+    {
+      "file": "rmk/src/ble/ble_server.rs",
+      "identical": true,
+      "upstream_sha256": "14a2e672b083d91e243c1d2eec48e49e42ee4f4d842130751409c17441b35cec",
+      "vendor_sha256": "14a2e672b083d91e243c1d2eec48e49e42ee4f4d842130751409c17441b35cec"
+    },
+    {
+      "file": "rmk/src/ble/device_info.rs",
+      "identical": true,
+      "upstream_sha256": "fb0c1f52705aeefe5ceceaaf4910ee4f1c3f00fed009425dcc4e057bc23e0381",
+      "vendor_sha256": "fb0c1f52705aeefe5ceceaaf4910ee4f1c3f00fed009425dcc4e057bc23e0381"
+    },
+    {
+      "file": "rmk/src/ble/host/vial.rs",
+      "identical": true,
+      "upstream_sha256": "b94e3c4bdc4b9c6461a4f55cb67f9ce72d17e2f158dad605b216aac1457f8046",
+      "vendor_sha256": "b94e3c4bdc4b9c6461a4f55cb67f9ce72d17e2f158dad605b216aac1457f8046"
+    },
+    {
+      "file": "rmk/src/ble/mod.rs",
+      "identical": false,
+      "upstream_sha256": "bd719f4ca5ae1c1b0081e95315eb21b276d116ae1186a8a0d49960d6c30cadfd",
+      "vendor_sha256": "c20d25162677ac6fb2b14ece581065a2b1620a0482055503cfb515e50aa32349"
+    },
+    {
+      "file": "rmk/src/ble/nrf.rs",
+      "identical": true,
+      "upstream_sha256": "b71346018fe82443c98dc92ae1da53157433cbc73c4ca35f3d1e84dd4aa4151e",
+      "vendor_sha256": "b71346018fe82443c98dc92ae1da53157433cbc73c4ca35f3d1e84dd4aa4151e"
+    },
+    {
+      "file": "rmk/src/hid.rs",
+      "identical": true,
+      "upstream_sha256": "4a71c2ea1b818d0874260a18fab2739571c3ea7f85d8252a88a5824e1bb038af",
+      "vendor_sha256": "4a71c2ea1b818d0874260a18fab2739571c3ea7f85d8252a88a5824e1bb038af"
+    },
+    {
+      "file": "rmk-macro/src/codegen/chip/ble.rs",
+      "identical": true,
+      "upstream_sha256": "b669cd440deda87343d88a2cdfe6e41dce1527ac0e812e5682758497c56836a2",
+      "vendor_sha256": "b669cd440deda87343d88a2cdfe6e41dce1527ac0e812e5682758497c56836a2"
+    },
+    {
+      "file": "rmk-macro/src/codegen/chip/comm.rs",
+      "identical": true,
+      "upstream_sha256": "ba8b85ea33af63d5700bf186ef60032cf37662c4870acdbaa2bb17b2ef5bcfde",
+      "vendor_sha256": "ba8b85ea33af63d5700bf186ef60032cf37662c4870acdbaa2bb17b2ef5bcfde"
+    },
+    {
+      "file": "rmk-macro/src/codegen/entry.rs",
+      "identical": true,
+      "upstream_sha256": "fff8c8fa3953b569c310fc14bbba5dfb6eca5d11faa72f0f8b2c81d6afa88e12",
+      "vendor_sha256": "fff8c8fa3953b569c310fc14bbba5dfb6eca5d11faa72f0f8b2c81d6afa88e12"
+    },
+    {
+      "file": "rmk-macro/src/codegen/orchestrator.rs",
+      "identical": true,
+      "upstream_sha256": "3ce5d1888f3d6e0097987476b6c3f5fe1f31b075283d17083ec0230a7c5b4a96",
+      "vendor_sha256": "3ce5d1888f3d6e0097987476b6c3f5fe1f31b075283d17083ec0230a7c5b4a96"
+    }
+  ],
+  "source_changed": false,
+  "firmware_built": false,
+  "hardware_tested": false
+}
