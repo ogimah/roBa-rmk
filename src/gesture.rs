@@ -16,7 +16,7 @@ pub fn output_position(bank: u8, direction: Direction) -> Option<(u8, u8)> {
         .get(bank as usize)
         .map(|positions| positions[direction.col() as usize])
 }
-pub const THRESHOLD: i32 = 30;
+pub const THRESHOLD: i32 = 50;
 pub const COOLDOWN_MS: u64 = 150;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -168,10 +168,10 @@ mod tests {
     #[test]
     fn all_four_directions_fire_without_release() {
         for (x, y, d) in [
-            (31, 0, Direction::Right),
-            (-31, 0, Direction::Left),
-            (0, -31, Direction::Up),
-            (0, 31, Direction::Down),
+            (51, 0, Direction::Right),
+            (-51, 0, Direction::Left),
+            (0, -51, Direction::Up),
+            (0, 51, Direction::Down),
         ] {
             assert_eq!(
                 Gesture::default().motion(3, held(), x, y, 0),
@@ -183,19 +183,29 @@ mod tests {
     fn threshold_is_strict_and_accumulated() {
         let mut g = Gesture::default();
         assert_eq!(g.motion(3, held(), 10, 0, 0), Route::Captured(None));
-        assert_eq!(g.motion(3, held(), 20, 0, 1), Route::Captured(None));
+        assert_eq!(g.motion(3, held(), 40, 0, 1), Route::Captured(None));
         assert_eq!(
             g.motion(3, held(), 1, 0, 2),
             Route::Captured(Some(Direction::Right))
         );
     }
     #[test]
+    fn initial_diagonal_noise_waits_for_the_intended_direction() {
+        let mut g = Gesture::default();
+        // Previously 16 + 15 crossed 30 and fired Right too early.
+        assert_eq!(g.motion(3, held(), 16, -15, 0), Route::Captured(None));
+        assert_eq!(
+            g.motion(3, held(), 0, -21, 1),
+            Route::Captured(Some(Direction::Up))
+        );
+    }
+    #[test]
     fn dominant_axis_and_horizontal_tie() {
         for (x, y, d) in [
-            (20, 16, Direction::Right),
-            (-16, 20, Direction::Down),
-            (16, -20, Direction::Up),
-            (-16, -16, Direction::Left),
+            (30, 26, Direction::Right),
+            (-26, 30, Direction::Down),
+            (26, -30, Direction::Up),
+            (-26, -26, Direction::Left),
         ] {
             assert_eq!(
                 Gesture::default().motion(3, held(), x, y, 0),
@@ -212,7 +222,7 @@ mod tests {
         );
         assert_eq!(g.motion(3, held(), 0, 99, 149), Route::Captured(None));
         assert_eq!(
-            g.motion(3, held(), 0, -31, 150),
+            g.motion(3, held(), 0, -51, 150),
             Route::Captured(Some(Direction::Up))
         );
         assert_eq!(g.motion(3, held(), 0, 0, 400), Route::Captured(None));
@@ -220,7 +230,7 @@ mod tests {
     #[test]
     fn release_or_layer_change_does_not_fire() {
         let mut g = Gesture::default();
-        g.motion(3, held(), 30, 0, 0);
+        g.motion(3, held(), 50, 0, 0);
         assert_eq!(
             g.motion(
                 3,
@@ -262,18 +272,18 @@ mod tests {
     fn new_episode_without_intermediate_motion_resets_accumulator() {
         let mut g = Gesture::default();
         let mut t = held();
-        g.motion(3, t, 30, 0, 0);
+        g.motion(3, t, 50, 0, 0);
         t.set_pressed(false);
         t.set_pressed(true);
         assert_eq!(g.motion(3, t, 1, 0, 200), Route::Captured(None));
         t.layer_changed();
-        assert_eq!(g.motion(3, t, 29, 0, 201), Route::Captured(None));
+        assert_eq!(g.motion(3, t, 49, 0, 201), Route::Captured(None));
     }
     #[test]
     fn every_layer_can_capture_and_unarmed_motion_passes() {
         for l in 0..8 {
             assert_eq!(
-                Gesture::default().motion(l, held(), 31, 0, 0),
+                Gesture::default().motion(l, held(), 51, 0, 0),
                 Route::Captured(Some(Direction::Right))
             );
             assert_eq!(

@@ -168,7 +168,7 @@ fn trackball_option_routes_cursor_scroll_and_all_twelve_gestures() {
             let mut gt = Trigger::default();
             gt.set_mask(1 << bank);
             trigger.set(gt);
-            for (x, y, direction) in [(-31, 0, 0), (31, 0, 1), (0, -31, 2), (0, 31, 3)] {
+            for (x, y, direction) in [(-51, 0, 0), (51, 0, 1), (0, -51, 2), (0, 51, 3)] {
                 embassy_time::MockDriver::get().advance(embassy_time::Duration::from_millis(150));
                 finish(router.on_pointing_event(motion(x, y)));
                 pump(&mut keyboard);
@@ -208,7 +208,7 @@ fn trackball_change_discards_old_stroke_and_fractional_scroll() {
     finish(router.on_pointing_event(motion(-7, 0)));
     assert_eq!((router.gesture.motion(0, gt, 0, 0, 0), reports()), (Route::Captured(None), (vec![], vec![])));
     // Check the actual accumulator, not only the absence of HID before key pumping.
-    assert_eq!(router.gesture.motion(0, gt, 24, 0, 150), Route::Captured(Some(crate::gesture::Direction::Right)));
+    assert_eq!(router.gesture.motion(0, gt, 44, 0, 150), Route::Captured(Some(crate::gesture::Direction::Right)));
     let mut st = Trigger::default();
     st.set_scroll(true);
     trigger.set(st);
@@ -346,10 +346,10 @@ fn real_rmk_route_vial_binding_modifiers_macros_and_release() {
         keyboard_event: KeyboardEvent::key(2, 3, true),
     }));
     for (x, y, k) in [
-        (-31, 0, HidKeyCode::A),
-        (31, 0, HidKeyCode::B),
-        (0, -31, HidKeyCode::C),
-        (0, 31, HidKeyCode::D),
+        (-51, 0, HidKeyCode::A),
+        (51, 0, HidKeyCode::B),
+        (0, -51, HidKeyCode::C),
+        (0, 51, HidKeyCode::D),
     ] {
         embassy_time::MockDriver::get().advance(embassy_time::Duration::from_millis(150));
         finish(router.on_pointing_event(motion(x, y)));
@@ -362,7 +362,7 @@ fn real_rmk_route_vial_binding_modifiers_macros_and_release() {
     let ctx = VialClient::new(&map);
     finish(ctx.set_action(3, 4, 1, key(HidKeyCode::E)));
     embassy_time::MockDriver::get().advance(embassy_time::Duration::from_millis(150));
-    finish(router.on_pointing_event(motion(31, 0)));
+    finish(router.on_pointing_event(motion(51, 0)));
     pump(&mut keyboard);
     let (r, m) = reports();
     assert!(m.is_empty());
@@ -381,7 +381,7 @@ fn real_rmk_route_vial_binding_modifiers_macros_and_release() {
         )),
     ));
     embassy_time::MockDriver::get().advance(embassy_time::Duration::from_millis(150));
-    finish(router.on_pointing_event(motion(31, 0)));
+    finish(router.on_pointing_event(motion(51, 0)));
     pump(&mut keyboard);
     let (r, _) = reports();
     assert!(
@@ -392,7 +392,7 @@ fn real_rmk_route_vial_binding_modifiers_macros_and_release() {
     finish(ctx.write_macro_buffer(0, &[1, 1, HidKeyCode::X as u8, 0]));
     finish(ctx.set_action(3, 4, 1, KeyAction::Single(Action::TriggerMacro(0))));
     embassy_time::MockDriver::get().advance(embassy_time::Duration::from_millis(150));
-    finish(router.on_pointing_event(motion(31, 0)));
+    finish(router.on_pointing_event(motion(51, 0)));
     pump(&mut keyboard);
     let (r, _) = reports();
     assert!(r.iter().any(|(_, keys)| keys.contains(&(HidKeyCode::X as u8))));
@@ -470,7 +470,7 @@ fn concurrent_real_tasks_drain_keyboard_backpressure_and_do_not_leak_motion() {
     for i in 0..16 {
         finish(publish_event_async(KeyboardEvent::key(1, 1, i % 2 == 0)));
     }
-    finish(publish_event_async(motion(31, 0)));
+    finish(publish_event_async(motion(51, 0)));
     for _ in 0..100 {
         tick();
     }
@@ -536,7 +536,7 @@ fn live_trigger_remap_transparency_multiple_holds_and_release_after_edit() {
         trigger.get().pressed,
         "transparent layer must use RMK's resolved action"
     );
-    finish(publish_event_async(motion(31, 0)));
+    finish(publish_event_async(motion(51, 0)));
     ticks(100);
     let (keys, mouse) = reports();
     assert!(mouse.is_empty());
@@ -634,7 +634,7 @@ fn three_live_triggers_route_all_twelve_outputs_and_conflicts_capture_safely() {
         finish(publish_event_async(KeyboardEvent::key(1, bank + 1, true)));
         ticks(20);
         assert_eq!(trigger.get().bank, bank);
-        for (dir, (x, y)) in [(-31, 0), (31, 0), (0, -31), (0, 31)].into_iter().enumerate() {
+        for (dir, (x, y)) in [(-51, 0), (51, 0), (0, -51), (0, 51)].into_iter().enumerate() {
             embassy_time::MockDriver::get().advance(embassy_time::Duration::from_millis(150));
             finish(publish_event_async(motion(x, y)));
             ticks(40);
@@ -663,7 +663,7 @@ fn three_live_triggers_route_all_twelve_outputs_and_conflicts_capture_safely() {
         finish(publish_event_async(KeyboardEvent::key(1, bank + 1, true)));
         ticks(20);
         embassy_time::MockDriver::get().advance(embassy_time::Duration::from_millis(150));
-        finish(publish_event_async(motion(0, 31)));
+        finish(publish_event_async(motion(0, 51)));
         ticks(40);
         let (keys, mouse) = reports();
         assert!(mouse.is_empty());
@@ -676,7 +676,7 @@ fn three_live_triggers_route_all_twelve_outputs_and_conflicts_capture_safely() {
     // motion but cannot fire either bank or leak cursor motion.
     finish(publish_event_async(KeyboardEvent::key(1, 1, true)));
     ticks(20);
-    finish(publish_event_async(motion(30, 0)));
+    finish(publish_event_async(motion(50, 0)));
     ticks(20);
     finish(publish_event_async(KeyboardEvent::key(1, 2, true)));
     ticks(20);
@@ -691,7 +691,7 @@ fn three_live_triggers_route_all_twelve_outputs_and_conflicts_capture_safely() {
     ticks(20);
     assert_eq!(reports(), (vec![], vec![]));
     embassy_time::MockDriver::get().advance(embassy_time::Duration::from_millis(150));
-    finish(publish_event_async(motion(30, 0)));
+    finish(publish_event_async(motion(50, 0)));
     ticks(40);
     let (keys, mouse) = reports();
     assert!(mouse.is_empty());
@@ -825,7 +825,7 @@ fn st_live_binding_vertical_scroll_resets_and_gesture_priority() {
         send!(KeyboardEvent::key(1, bank + 3, true));
         assert!(trigger.get().pressed);
         embassy_time::MockDriver::get().advance(embassy_time::Duration::from_millis(150));
-        send!(motion(0, -31));
+        send!(motion(0, -51));
         ticks(30);
         let (keys, mouse) = snapshot();
         assert!(mouse.is_empty());
@@ -913,7 +913,7 @@ fn st_edges_do_not_discard_a_gesture_in_progress_and_virtual_st_cannot_arm() {
     t.set_mask(1);
     let epoch = t.epoch;
     let mut g = Gesture::default();
-    assert_eq!(g.motion(0, t, 30, 0, 0), Route::Captured(None));
+    assert_eq!(g.motion(0, t, 50, 0, 0), Route::Captured(None));
     t.set_scroll(true);
     t.set_scroll(false);
     assert_eq!(t.epoch, epoch);
@@ -1012,7 +1012,7 @@ fn drag_live_vial_keys_keep_both_buttons_through_st_and_all_three_gesture_banks(
         send!(KeyboardEvent::key(1, bank + 3, true));
         snapshot();
         embassy_time::MockDriver::get().advance(embassy_time::Duration::from_millis(150));
-        send!(motion(31, 0));
+        send!(motion(51, 0));
         ticks(30);
         let (keys, mouse) = snapshot();
         assert!(mouse.is_empty(), "gesture movement must remain captured");

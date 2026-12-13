@@ -27,6 +27,14 @@ class TriggerConfigurationTests(unittest.TestCase):
         old["rmk"]["fork_max_num"] = 32
         self.assertEqual(new, old)
         # Routing now applies the live trackball option; hardware and gesture
-        # recognition remain byte-identical, with router behavior tested on host.
-        for name in ['rust-toolchain.toml', 'memory.x', 'src/peripheral.rs', 'config/261109_robaish.vil', 'src/gesture.rs']:
+        # recognition changes only its threshold; routing is tested on host.
+        for name in ['rust-toolchain.toml', 'memory.x', 'src/peripheral.rs', 'config/261109_robaish.vil']:
             self.assertEqual((ROOT / name).read_bytes(), subprocess.check_output(['git', 'show', f'{BASE}:{name}'], cwd=ROOT), name)
+
+    def test_gesture_runtime_changes_only_the_threshold(self):
+        name = 'src/gesture.rs'
+        old = subprocess.check_output(['git', 'show', f'{BASE}:{name}'], cwd=ROOT).decode().split('\n#[cfg(test)]\nmod tests')[0]
+        new = (ROOT / name).read_text().split('\n#[cfg(test)]\nmod tests')[0]
+        self.assertIn('pub const THRESHOLD: i32 = 30;', old)
+        self.assertEqual(new, old.replace('pub const THRESHOLD: i32 = 30;', 'pub const THRESHOLD: i32 = 50;'))
+        self.assertIn('pub const COOLDOWN_MS: u64 = 150;', new)
