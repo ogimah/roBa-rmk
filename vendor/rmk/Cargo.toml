@@ -62,6 +62,7 @@ trouble-host = { version = "0.8", features = [
     "scan",
     "derive",
     "security",
+    "legacy-pairing",
     "serde",
     "default-packet-pool-size-32",
 ], optional = true }

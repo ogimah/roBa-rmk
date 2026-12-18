@@ -6,6 +6,6 @@ linker = "flip-link"
 target = "thumbv7em-none-eabihf"
 
 [env]
-DEFMT_LOG = "info"
+DEFMT_LOG = "off"
 KEYBOARD_TOML_PATH =  { value = "keyboard.toml", relative = true }
 RUST_MIN_STACK = { value = "18388608" }
