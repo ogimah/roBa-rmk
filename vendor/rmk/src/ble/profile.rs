@@ -28,7 +28,7 @@ pub(crate) const DONGLE_PROFILE: u8 = NUM_BLE_PROFILE as u8;
 pub(crate) const BOND_SLOTS: usize = NUM_BLE_PROFILE + cfg!(feature = "dongle") as usize;
 
 /// BLE profile info
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct ProfileInfo {
     pub(crate) slot_num: u8,
@@ -38,6 +38,9 @@ pub struct ProfileInfo {
     /// Reconstructed via `ClientAttTableView::try_from_raw` when applied to the stack.
     pub(crate) cccd_table: heapless::Vec<u8, CCCD_TABLE_SIZE>,
 }
+
+#[path = "profile_storage.rs"]
+mod profile_storage;
 
 /// Returns the maximum number of bytes required to encode T.
 pub const fn varint_max<T: Sized>() -> usize {

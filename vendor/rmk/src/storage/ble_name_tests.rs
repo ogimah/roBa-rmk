@@ -72,6 +72,13 @@ mod ble_name_tests {
             let mut bond = ProfileInfo::default();
             bond.slot_num = 2;
             bond.info.ltk = trouble_host::LongTermKey(0x12345678);
+            // A new Legacy bond and a pre-feature SC bond must coexist
+            // through a build-hash upgrade without resetting any settings.
+            let mut legacy_bond = ProfileInfo::default();
+            legacy_bond.slot_num = 3;
+            legacy_bond.info.ltk = trouble_host::LongTermKey(0x87654321);
+            legacy_bond.info.ediv = 0x1234;
+            legacy_bond.info.rand = [0x5a; 8];
             let mut macros = [0; MACRO_SPACE_SIZE];
             macros[..5].copy_from_slice(b"hello");
             let seeds = [
@@ -95,6 +102,7 @@ mod ble_name_tests {
                 ),
                 (StorageKey::MacroData, StorageData::MacroData(macros)),
                 (StorageKey::BondInfo(2), StorageData::BondInfo(bond)),
+                (StorageKey::BondInfo(3), StorageData::BondInfo(legacy_bond)),
                 (
                     StorageKey::ActiveBleProfile,
                     StorageData::ActiveBleProfile(2),
