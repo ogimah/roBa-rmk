@@ -1,5 +1,6 @@
 """Run against the local 08 preview. Supply the URL and the repository's 261109_robaish.vil fixture."""
 import json
+import os, subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -74,10 +75,12 @@ with TemporaryDirectory() as temp, sync_playwright() as w:
       v.setUint16(0,20);v.setUint16(2,0x5700)
       a.set([185,188,9,178,157,55,76,234],880)
       a.set([1,255],892);a.set([4,0,5,0],896)
+      a[930]=250;for(let i=1;i<32;i++)a[1488+10*i]=250
       a.set([1,1,4],960);a.set([4,0,5,0,6,0,7,0,200,0],1480)
       a.set([4,0,5,0,255,0,1,2,4,129],1800)
       a.set([4,0,5,0,0,0,0,0,6,0],2120)
       window.commands=[]
+      window.snapshotBytes=()=>Array.from(a)
       if(sessionStorage.simulated)a.set(JSON.parse(sessionStorage.simulated))
       let bank=0,ack=null; a[894]=9;let edits=[],index;v.setUint16(770,58);v.setUint16(772,1);window.pair=()=>[a[771],a[773]]
       const svc={getCharacteristic(id){
@@ -150,8 +153,8 @@ with TemporaryDirectory() as temp, sync_playwright() as w:
     layout[0][0][:2]=[58,0x5700]
     layout[7][0][:2]=[58,1]
     snap=dict(format='mapper-settings-1',name='moNa2',layout=layout,settings=dict(
-        uid='B9BC09B29D374CEA',layoutOptions=0,encoder=fill([4,5],8),timing=[0]*10,
-        macroBytes=[1,1,4]+[0]*509,tapDance=fill([4,5,6,7,200],32),
+        uid='B9BC09B29D374CEA',layoutOptions=0,encoder=fill([4,5],8),timing=[0,250]+[0]*8,
+        macroBytes=[1,1,4]+[0]*509,tapDance=[[4,5,6,7,200]]+[[0,0,0,0,250]]*31,
         override=fill([4,0,5,0,255,0,1,2,4,129],32),combo=fill([4,5,0,0,6],8)))
     path=Path(temp)/'06c.json'
     path.write_text(json.dumps(snap))
@@ -209,10 +212,15 @@ with TemporaryDirectory() as temp, sync_playwright() as w:
     p.evaluate('window.interrupt=false')
     for data,name in [(changed,'mixed'),(base,'back')]:
         if name=='back':restore(path)
+        before,offset=p.evaluate('[snapshotBytes(),commands.length]')
         p.once('dialog',lambda dialog:dialog.accept())
         write.tap()
         expect(p.get_by_role('status').first).to_contain_text('440枠と追加設定確認済み',timeout=15000)
         assert json.loads(save(name+'.vil').read_text())==data
+        if os.getenv("MAPPER_HOST"):
+            after,frames=p.evaluate("n=>[snapshotBytes(),commands.slice(n).flat()]",offset)
+            subprocess.run([os.environ["MAPPER_HOST"]],input=bytes(before+after+frames),check=True)
+            print("PASS native RMK:",name)
     assert p.evaluate('commands.filter(c=>c[0]===12).length')==2
     print('PASS: all settings committed and restored')
     restore(testfile)
