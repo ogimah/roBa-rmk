@@ -1,5 +1,7 @@
 # Mapper 04 · roBaish / moNa2
 
+[全機能の開発計画と合格条件](mapper/ROADMAP.md)
+
 [試験版04 ZIPをダウンロード](https://raw.githubusercontent.com/ogimah/roBa-rmk/mapper-04/Mapper-04.zip) ｜ [書き込み・復旧手順](mapper/START.txt)
 
 実機未検証。03をベースに全8レイヤーを読み取り、実配列と仮想キーを表示します。03からの更新は右側だけです。
