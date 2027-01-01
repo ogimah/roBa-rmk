@@ -381,6 +381,8 @@ async fn run_ble_keyboard<
                             let end = embassy_time::Instant::now() + Duration::from_secs(60);
                             let mut bank = 0;
                             let mut staged = None;
+                            let mut edits = [(0usize,0u8,0u8);8];
+                            let mut count = 0usize;
                             let mut used = false;
                             let mut released = false;
                             let mut again = 0;
@@ -398,17 +400,24 @@ async fn run_ble_keyboard<
                                 if let Ok(cmd) = server.get(&server.mapper.trial) {
                                     if cmd[1] != generation || cmd[4..] != token { continue; }
                                     if server.set(&server.mapper.trial, &[0;12]).is_err() { break; }
-                                    if bank == 2 && !used && cmd[0] == 7 {
-                                        let index = u16::from_be_bytes([cmd[2],cmd[3]]) as usize;
-                                        if index >= 440 { break; }
-                                        staged = Some(index);
+                                    if bank == 2 && !used && matches!(cmd[0],9|10) {
+                                        if count == edits.len() { break; }
+                                        if cmd[0] == 9 {
+                                            let i = u16::from_be_bytes([cmd[2],cmd[3]]) as usize;
+                                            if staged.is_some() || i >= 440 { break; }
+                                            staged = Some(i);
+                                        } else {
+                                            let Some(i) = staged.take() else { break; };
+                                            edits[count] = (i,cmd[2],cmd[3]);
+                                            count += 1;
+                                        }
                                         let mut ack = [0u8;154];
                                         ack[..12].copy_from_slice(&cmd);
                                         if server.set(parts[0], &ack).is_err() { break; }
-                                    } else if bank == 2 && !used && cmd[0] == 8 {
-                                        let Some(index) = staged.take() else { break; };
+                                    } else if bank == 2 && !used && cmd[0] == 11 {
+                                        if staged.is_some() || cmd[2] as usize != count || cmd[3]!=0 { break; }
                                         used = true;
-                                        if !service.mapper_edit(index,cmd[2],cmd[3]).await { break; }
+                                        if !service.mapper_batch(&edits[..count]).await { break; }
                                         bank = 0;
                                         publish(bank);
                                     } else if cmd[0] == 6 && cmd[2] == bank+1 && cmd[2] <= 2 && cmd[3] == 0 {
