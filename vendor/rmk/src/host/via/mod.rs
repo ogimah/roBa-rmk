@@ -38,6 +38,7 @@ impl<'a> VialService<'a> {
         buf[..8].copy_from_slice(self.vial_config.vial_keyboard_id);
         buf[8..12].copy_from_slice(&self.ctx.layout_options().to_le_bytes());
         buf[12]=self.ctx.num_encoders() as u8;
+        buf[14]=7; // Mapper 07c single-key compare-and-set
         let put=|dst: &mut [u8], n: u16| dst[..2].copy_from_slice(&n.to_le_bytes());
         for l in 0..8 {
             if let Some(e)=self.ctx.get_encoder(l,0) {
@@ -75,6 +76,18 @@ impl<'a> VialService<'a> {
                 }
             }
         });
+    }
+
+    pub(crate) async fn mapper_edit(&self, index: usize, old: u8, new: u8) -> bool {
+        if index >= 440 || old == new || !matches!(old, 1 | 4..=115) || !matches!(new, 1 | 4..=115) {
+            return false;
+        }
+        let (l,r,c) = ((index/55) as u8, (index%55/11) as u8, (index%11) as u8);
+        if self.ctx.get_action(l,r,c) != from_via_keycode(old as u16) { return false; }
+        let action = from_via_keycode(new as u16);
+        if to_via_keycode(action) != new as u16 { return false; }
+        self.ctx.set_action(l,r,c,action).await;
+        true
     }
 
     pub(crate) fn mapper_page(&self, page: u8, generation: u8) -> [u8; 154] {

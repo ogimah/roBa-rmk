@@ -1,0 +1,26 @@
+{
+  "name": "mapper07-probe",
+  "private": true,
+  "type": "module",
+  "version": "0.6.4",
+  "dependencies": {
+    "@tailwindcss/vite": "4.3.3",
+    "@tauri-apps/api": "2.12.1",
+    "@vitejs/plugin-react": "5.2.0",
+    "@zxcvbn-ts/core": "4.1.2",
+    "@zxcvbn-ts/language-common": "4.1.3",
+    "@zxcvbn-ts/language-en": "4.1.1",
+    "date-fns": "4.4.0",
+    "i18next": "26.3.6",
+    "jspdf": "4.2.1",
+    "lucide-react": "1.28.0",
+    "pdfjs-dist": "6.2.108",
+    "react": "19.2.8",
+    "react-day-picker": "10.0.1",
+    "react-dom": "19.2.8",
+    "react-i18next": "17.0.11",
+    "recharts": "3.10.1",
+    "tailwindcss": "4.3.3",
+    "vite": "7.3.1"
+  }
+}

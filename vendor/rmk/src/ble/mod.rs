@@ -380,16 +380,38 @@ async fn run_ble_keyboard<
                             if !matches!(&beacon, Ok(Ok(_))) { warn!("Mapper advertising failed"); }
                             let end = embassy_time::Instant::now() + Duration::from_secs(60);
                             let mut bank = 0;
+                            let mut staged = None;
+                            let mut used = false;
+                            let mut released = false;
+                            let mut again = 0;
                             loop {
                                 Timer::after_millis(50).await;
                                 if embassy_time::Instant::now() >= end ||
                                     !conn.raw().security_level().map(|s| s.encrypted()).unwrap_or(false) { break; }
 
+                                // A second physical unlock starts a new snapshot and invalidates old packets.
+                                if !service.mapper_held() { released = true; again = 0; }
+                                else if released {
+                                    again += 1;
+                                    if again >= 32 { break; }
+                                }
                                 if let Ok(cmd) = server.get(&server.mapper.trial) {
-                                    if cmd[0] != 6 || cmd[1] != generation || cmd[4..] != token { continue; }
-                                    let _ = server.set(&server.mapper.trial, &[0;12]);
-                                    // Only select the next read bank. No device setting writes.
-                                    if cmd[2] == bank+1 && cmd[2] <= 2 && cmd[3] == 0 {
+                                    if cmd[1] != generation || cmd[4..] != token { continue; }
+                                    if server.set(&server.mapper.trial, &[0;12]).is_err() { break; }
+                                    if bank == 2 && !used && cmd[0] == 7 {
+                                        let index = u16::from_be_bytes([cmd[2],cmd[3]]) as usize;
+                                        if index >= 440 { break; }
+                                        staged = Some(index);
+                                        let mut ack = [0u8;154];
+                                        ack[..12].copy_from_slice(&cmd);
+                                        if server.set(parts[0], &ack).is_err() { break; }
+                                    } else if bank == 2 && !used && cmd[0] == 8 {
+                                        let Some(index) = staged.take() else { break; };
+                                        used = true;
+                                        if !service.mapper_edit(index,cmd[2],cmd[3]).await { break; }
+                                        bank = 0;
+                                        publish(bank);
+                                    } else if cmd[0] == 6 && cmd[2] == bank+1 && cmd[2] <= 2 && cmd[3] == 0 {
                                         bank += 1;
                                         publish(bank);
                                     }
@@ -397,6 +419,7 @@ async fn run_ble_keyboard<
                             }
                             drop(beacon);
                             for part in parts { let _ = server.set(part, &[0; 154]); }
+                            if again >= 32 { held = 15; continue; }
                             while service.mapper_held() { Timer::after_millis(100).await; }
                             held = 0;
                         }
