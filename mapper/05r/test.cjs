@@ -1,0 +1,18 @@
+const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('fs');
+const script=fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
+const el={},store={},d={id:'test',name:'moNa2'};
+const c={document:{querySelector:k=>el[k]??={children:[]}},localStorage:{getItem:k=>store[k]??null},confirm:()=>true,setTimeout:f=>f()};
+vm.runInNewContext(script,c);
+const a=Array(440).fill(1);a[385]=104;a.token=[1,2,3,4,5,6,7,8];a.generation=7;
+const baseline=JSON.stringify(Array.from({length:8},(_,l)=>Array.from({length:5},(_,r)=>a.slice(l*55+r*11,l*55+r*11+11))));
+const t=el['#trial'];
+c.offer(d,{},a);assert.ok(t.disabled);
+store['map06:test']=baseline;
+c.offer({...d,name:'other'}, {},a);assert.ok(t.disabled);
+a[0]=2;c.offer(d,{},a);assert.ok(t.disabled);a[0]=1;
+c.render=()=>{};
+c.readAll=async()=>Object.assign([...a],{385:1,generation:8,token:a.token});
+let writes=0;
+c.offer(d,{getCharacteristic:async()=>({writeValue:async b=>{assert.deepEqual([...b],[5,7,104,1,...a.token]);writes++}})},a);
+assert.ok(!t.disabled);
+(async()=>{await t.onclick();assert.equal(writes,1);assert.match(t.textContent,/復元しました/);assert.equal(store['map06:test'],baseline);a[385]=1;c.offer(d,{},a);assert.ok(t.disabled);console.log('05R OK')})();
