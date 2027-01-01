@@ -437,7 +437,7 @@ pub(crate) async fn process_vial<'a>(
 ///
 /// Best-effort where forks are richer than key overrides: LED/mouse match
 /// conditions and a custom `negative_output` are not representable.
-fn fork_to_vial_key_override(fork: &Fork) -> [u8; 10] {
+pub(super) fn fork_to_vial_key_override(fork: &Fork) -> [u8; 10] {
     let mut entry = [0u8; 10];
     if fork.trigger == KeyAction::No {
         return entry;

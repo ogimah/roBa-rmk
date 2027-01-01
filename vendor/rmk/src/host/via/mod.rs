@@ -29,18 +29,57 @@ impl<'a> VialService<'a> {
     }
 
     // Six 74-code pages retain the existing GATT handles. Final four slots are padding.
-    // One reversible, compare-and-set operation on the upper left key of L7.
-    pub(crate) async fn mapper_trial(&self, old: u8, new: u8) -> bool {
-        if !matches!((old,new), (1,104) | (104,1)) { return false; }
-        let current = self.ctx.get_action(7,0,0);
-        if current != from_via_keycode(old as u16) { return false; }
-        self.ctx.set_action(7,0,0,from_via_keycode(new as u16)).await;
-        true
+    // Two 880-byte banks, captured in the same polling turn as the layout.
+    pub(crate) fn mapper_extra(&self, buf: &mut [u8; 1760]) {
+        use rmk_types::constants::{MORSE_MAX_NUM, FORK_MAX_NUM, COMBO_MAX_NUM, COMBO_MAX_LENGTH};
+        use rmk_types::morse::{TAP,HOLD,DOUBLE_TAP,HOLD_AFTER_TAP,MorseMode};
+        use rmk_types::action::KeyAction;
+        const { core::assert!(MORSE_MAX_NUM==32 && FORK_MAX_NUM==32 && COMBO_MAX_NUM==8 && COMBO_MAX_LENGTH==4 && MACRO_SPACE_SIZE==512); }
+        buf[..8].copy_from_slice(self.vial_config.vial_keyboard_id);
+        buf[8..12].copy_from_slice(&self.ctx.layout_options().to_le_bytes());
+        buf[12]=self.ctx.num_encoders() as u8;
+        let put=|dst: &mut [u8], n: u16| dst[..2].copy_from_slice(&n.to_le_bytes());
+        for l in 0..8 {
+            if let Some(e)=self.ctx.get_encoder(l,0) {
+                let i=16+4*l as usize;
+                put(&mut buf[i..],to_via_keycode(e.counter_clockwise));
+                put(&mut buf[i+2..],to_via_keycode(e.clockwise));
+                buf[13]|=1<<l;
+            }
+        }
+        let p=self.ctx.morse_default_profile();
+        let settings=[self.ctx.combo_timeout().as_millis() as u16,p.hold_timeout_ms().unwrap_or(250),
+            self.ctx.one_shot_timeout().as_millis() as u16,self.ctx.tap_interval(),self.ctx.tap_capslock_interval(),
+            (p.mode()==Some(MorseMode::PermissiveHold)) as u16,(p.mode()==Some(MorseMode::HoldOnOtherPress)) as u16,
+            p.quick_tap_timeout_ms().unwrap_or(0),p.unilateral_tap().unwrap_or(false) as u16,self.ctx.morse_prior_idle_time().as_millis() as u16];
+        for (i,n) in settings.into_iter().enumerate(){put(&mut buf[48+i*2..],n);}
+        self.ctx.read_macro_buffer(0,&mut buf[80..592]);
+        for i in 0..32 {
+            if let Some(m)=self.ctx.get_morse(i as u8) {
+                let row=&mut buf[600+i*10..];
+                for (j,k) in [TAP,HOLD,DOUBLE_TAP,HOLD_AFTER_TAP].into_iter().enumerate(){
+                    put(&mut row[2*j..],to_via_keycode(m.get(k).map_or(KeyAction::No,KeyAction::Single)));
+                }
+                put(&mut row[8..],m.profile.hold_timeout_ms().unwrap_or(250));
+            }
+            if let Some(f)=self.ctx.get_fork(i as u8){
+                buf[920+i*10..930+i*10].copy_from_slice(&vial::fork_to_vial_key_override(&f));
+            }
+        }
+        self.ctx.with_combos(|combos|{
+            for (i,c) in combos.iter().take(8).enumerate(){
+                if let Some(c)=c{
+                    let row=&mut buf[1240+i*10..];
+                    for j in 0..4 {put(&mut row[2*j..],to_via_keycode(c.config.actions.get(j).copied().unwrap_or(KeyAction::No)));}
+                    put(&mut row[8..],to_via_keycode(c.config.output));
+                }
+            }
+        });
     }
 
     pub(crate) fn mapper_page(&self, page: u8, generation: u8) -> [u8; 154] {
         let mut packet = [0; 154];
-        packet[..4].copy_from_slice(b"MAP5");
+        packet[..4].copy_from_slice(b"MAP6");
         packet[4] = generation;
         packet[5] = page;
         for (j, slot) in packet[6..].chunks_exact_mut(2).enumerate() {

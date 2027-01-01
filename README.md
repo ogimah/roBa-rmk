@@ -1,3 +1,11 @@
+# Mapper 06c | 追加設定の取得と再照合
+
+[06c ZIP](https://raw.githubusercontent.com/ogimah/roBa-rmk/mapper-06/Mapper-06c.zip) ・ [手順](mapper/START.txt) ・ [ページ](mapper/06c/index.html)
+
+05の試験書込を取り除き、12バイトのコマンドは取得範囲の切替のみに使用。解除時の440枠と追加設定を3組×6ページで取得。各組の最後の8バイトは解除セッションの照合用。06cのJSONはPipetteの.vilとは別形式で、復旧用途は未対応。マクロの生データを含むため取扱注意。
+
+追加設定はレイアウトオプション、エンコーダー（反時計・時計）、本体設定（Combo、Morse、OneShot、Tap、CapsLock、PermissiveHold、HoldOnOtherPress、QuickTap、UnilateralTap、PriorIdle順）、マクロ512バイト、TD32枠、Override32枠、Combo8枠。Vial変換に含まれないRMK固有の条件は対象外。試験は cd mapper/06c に続いて node test.cjs。以下は過去版。
+
 # Mapper 06b | 配列ファイルの保存と比較
 
 [06b](mapper/06b/index.html) は05ファーム用。440件をJSONで保存し、同じ名前の機器で照合します。UIDは未照合。06aの保存領域と本体設定は変更しません。
