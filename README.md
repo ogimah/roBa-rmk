@@ -1,3 +1,7 @@
+# Mapper 07a · [公式Pipette画面のWeb検証と再現手順](mapper/07a/README.md)
+
+ファイル専用。06eと既存ファームは維持。実機への反映は未接続。
+
 # Mapper 06e | Override照合
 
 [06e](mapper/06e/index.html) は06cのJSONと.vilを端末内で比較。Pipette Desktop の src-tauri/crates/pipette-keyboard-data/src/vil_compat.rs の7項目をRMKの10バイトに変換。欠落・範囲外・未知コードは未照合。差分は.vil → 06c の順で16進表示。テストは cd mapper/06e の後 node test.cjs。
