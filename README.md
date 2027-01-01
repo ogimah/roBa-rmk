@@ -1,3 +1,11 @@
+# moNa2 Mapper 試験版02（moNa2専用・roBaへの書き込み禁止）
+
+[試験用ZIPをダウンロード](https://raw.githubusercontent.com/ogimah/roBa-rmk/mapper-02/moNa2-Mapper-02.zip)
+
+実機未検証。START.txtを確認し、trial02内の左右UF2を使用してください。試験用ソースは mapper/moNa2、確認ページは mapper/index.html です。下記は元のroBa用説明です。
+
+---
+
 # roBa-rmk
 
 [roBa](https://github.com/kumamuk-git/roBa)キーボードの[RMK](https://rmk.rs)ファームウェアです。

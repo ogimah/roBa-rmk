@@ -1,0 +1,56 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapper 02 · moNa2</title>
+<style>
+*{box-sizing:border-box}body{background:#eff3f5;color:#162e39;font:16px/1.65 system-ui;margin:5vh auto;padding:16px;max-width:930px}
+main{background:white;padding:4%;border-radius:24px}b{color:#006b60;letter-spacing:.1em}h1{font-size:1.6em;margin:.35em 0}button{background:#00695d;color:white;border:none;padding:.85em 1.5em;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.5}
+pre{font:14px/1.6 system-ui;white-space:pre-wrap;overflow-wrap:anywhere;color:#dafff5;background:#193442;padding:16px;border-radius:12px}
+#keys{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}span{background:#eff4f7;text-align:center;border-radius:5px;padding:7px 0;font:clamp(10px,1.7vw,15px) monospace}small{color:#49606b}
+@media(max-width:600px){#keys{grid-template-columns:repeat(6,1fr)}span:nth-child(11n){margin-right:0}span:nth-child(11n+1){grid-column:1}}
+</style><main><b>Mapper　/　02　·　moNa2</b>
+<h1>レイヤー 0 を読み取る</h1>
+<p>試験版02のmoNa2をこのiPadにBluetooth接続し、右手側の最上段の両端を一緒に2秒押して離します。60秒以内に検索し、自分の moNa-MAP または登録済みのmoNa2を選んでください。</p>
+<button id="go">キーボードを探す</button>
+<pre id="log" role="status">待機中</pre>
+<div id="keys"></div><small>Vialのキーコードを行順に16進数で表示します。横向き推奨。設定の書き込みや外部への送信は行いません。</small></main>
+<script>
+const go=document.querySelector('#go'),log=document.querySelector('#log'),keys=document.querySelector('#keys');
+const uuid=n=>('f96d78'+n+'-9383-4bea-820a-bd742a1215bc').toUpperCase();
+const show=t=>log.textContent+=t+'\n';
+async function readLayer(svc){
+ const bytes=new Uint8Array(114);
+ let generation;
+ for(let i=0;i<6;i++){
+  const ch=await svc.getCharacteristic(uuid(30+i));
+  const d=await ch.readValue();
+  if(d.byteLength!==20)throw Error('データ長が異なります');
+  if(!d.getUint8(0))throw Error('ロック中です。両端を2秒押してから再試行してください');
+  generation??=d.getUint8(0);
+  if(generation!==d.getUint8(0))throw Error('途中で設定モードが切り替わりました');
+  bytes.set(new Uint8Array(d.buffer,d.byteOffset+1,19),19*i);
+ }
+ const view=new DataView(bytes.buffer);
+ if(view.getUint32(0)!==0x4d415032)throw Error('試験版02の応答と一致しません');
+ return Array.from({length:55},(_,i)=>view.getUint16(4+i*2).toString(16).padStart(4,'0').toUpperCase());
+}
+go.onclick=async()=>{
+ keys.replaceChildren();log.textContent='';
+ if(!navigator.bluetooth?.requestDevice)return show('Bluefyでこのページを開いてください');
+ go.disabled=true;
+ let step='機器検索';
+ try{
+  show('検索中');
+  const d=await navigator.bluetooth.requestDevice({filters:[{services:['battery_service']}],optionalServices:[uuid(20)]});
+  show('選択　'+(d.name||'名前なし'));
+  step='接続';
+  const server=d.gatt.connected?d.gatt:await d.gatt.connect();
+  show('接続成功');
+  step='専用サービスの確認';
+  const svc=await server.getPrimaryService(uuid(20));
+  step='レイヤーの読み取り';
+  const codes=await readLayer(svc);
+  for(const code of codes){const cell=document.createElement('span');cell.textContent=code;keys.append(cell)}
+  show('MAP 02　読み取り成功　55 / 55');
+ }catch(e){show(step+'　'+e.name+' '+e.message)}
+ finally{go.disabled=false}
+};
+</script></html>

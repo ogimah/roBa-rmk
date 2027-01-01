@@ -1,0 +1,11 @@
+{
+  "src/gesture.rs": "4f3257852c7538e0d48446da07b66f57833f3fd860e98bff50b167068b4219ea",
+  "src/pointingproccontroller.rs": "1a65bbdfc4a87dfce5ba8af47f64bfd43fadb148b95599e11aea36c28071434b",
+  "src/central.rs": "934e2cd2c9adb01a690ac140d0cd13803b43190d6d3685a8343c2db18becde27",
+  "src/peripheral.rs": "297cb353a0454c9da2e58a907fd4c5006e22e9454671f6e09da9992975dc8706",
+  "vial.json": "8631bbcb34e94f10a20ab92f6a5e19fd7e3a95ab19963e78d9d4f6c89bbaaca5",
+  "Cargo.toml": "8b45a8e9dc62fa6d658bab8cf644c0da2ca8b67cd4e03b68335eb6372d00b39d",
+  "Cargo.lock": "364ef186ebe95b3bc48a14adb4eabea79f9018344d6b5c0b678feba56494b921",
+  "rust-toolchain.toml": "e549c6c68b2965ddec92e4c8a9f0ac49d24f7c95597faf19e96ced28a3b30aae",
+  "memory.x": "64f4f67a3f0e864c74ad65b4585214f09755e075d4389d9b25f84763933774c1"
+}
