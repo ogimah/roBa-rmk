@@ -1,6 +1,6 @@
-# Mapper 07a · Pipette v0.6.4 Web 起動検証
+# Mapper 07b · 06c BLE 読み取りと Pipette v0.6.4 Web 編集
 
-非公式のファイル専用試験。roBaish / moNa2 共用定義と一致する 8×5×11 の Vial protocol 6 の .vil を読み、上部の「コピーを保存」でキー配列だけを別ファイルに反映する。接続や本体書込は行わない。06cのJSONは対象外。他の編集機能・同期・常駐・分析・ツールバー内の保存は今回の検証範囲外。既存のファイルとUF2は保存しておくこと。
+非公式試験版。roBaish / moNa2 共用。Bluefy で06cファームの右手側最上段の両端を同時に2秒押して離し、60秒以内に「キーボードから読む」で機器を選択。あるいは06c JSON、共用定義の8×5×11 Vial protocol 6 の .vil を開く。配列編集後は上部の「コピーを保存」で別の.vilへ出力する。BLE送信は読み取りバンク選択2回だけ。実機の設定は変更しない。元のJSONと.vilは保管する。BLEとJSON経由では取得できた配列と追加7項目のみを変換する。未使用マクロ領域や独自拡張は復元しない。配列以外の編集は保存対象外。
 
 変更箇所はブラウザ用エントリ、ローカル設定とファイル処理、専用の開始画面、初期倍率、コピー出力。公式のApp、編集画面、Undo/Redo、キーコード変換を使用。入力時にUIDと構成・主要項目の再変換を確認するため、未対応形式や表記の正規化だけでも拒否する場合がある。保存時は元のlayout以外のテキストを保持する。Vial UIDは個体を識別しない。
 
@@ -25,5 +25,5 @@ cp out-tauri/renderer/tauri.html out-tauri/renderer/index.html
 out-tauri/renderer に source.zip も置き、同一オリジンで配信する。検証時は Playwright Python と /usr/bin/chromium を使って次を実行。
 
 ```sh
-python3 verify.py http://127.0.0.1:3000/07a/ /path/to/roBa-rmk/config/261109_robaish.vil
+python3 verify.py http://127.0.0.1:3000/07b/ /path/to/roBa-rmk/config/261109_robaish.vil
 ```

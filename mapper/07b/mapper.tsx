@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import {snapshot,readDevice} from './ble'
 import {useState} from 'react'
 import {recreateKeyboardKeycodes} from '../shared/keycodes/keycodes'
 import {isVilFile,hasValidKeycodes} from '../shared/vil-file'
@@ -34,17 +35,27 @@ function convert(raw:string){
 }
 export function Start({open}:any){
  const [error,setError]=useState('')
+ const [busy,setBusy]=useState(false)
+ function start(raw:string){
+  const v=convert(raw)
+  original=raw;baseline=JSON.parse(raw);open(v)
+ }
  return <main style={{maxWidth:640,margin:'10vh auto',padding:32,lineHeight:1.8}}>
- <p style={{letterSpacing:3,fontWeight:700}}>MAPPER　07a　/　OFFLINE</p>
+ <p style={{letterSpacing:3,fontWeight:700}}>MAPPER　07b　/　BLE + FILE</p>
  <h1 style={{fontSize:32,margin:'16px 0'}}>キー配列を編集</h1>
- <p>roBaish・moNa2 用。Pipette から保存した .vil を開き、編集した配列を別ファイルに保存します。</p>
- <label style={{display:'block',margin:'24px 0',padding:20,background:'#006958',color:'white',borderRadius:14,cursor:'pointer'}}> .vil を開く
- <input style={{display:'none'}} type="file" onChange={async e=>{
+ <p>roBaish・moNa2 用。06cファームで右手側の最上段両端を同時に2秒押して離し、60秒以内に選択してください。</p>
+ <button disabled={busy} style={{padding:16,background:'#133b36',color:'white',borderRadius:12,marginTop:16}} onClick={async()=>{
+  setBusy(true)
+  try{start(await readDevice(setError))}
+  catch(e){setError(String(e));setBusy(false)}
+ }}>キーボードから読む</button>
+ <label style={{display:'block',margin:'24px 0',padding:20,background:'#006958',color:'white',borderRadius:14,cursor:'pointer'}}>06c JSON または .vil を開く
+ <input style={{display:'none'}} disabled={busy} type="file" onChange={async e=>{
   const f=e.target.files?.[0];e.target.value='';if(!f)return
   try{
    if(f.size>4194304)throw Error('ファイルが大きすぎます')
-   const raw=await f.text(),v=convert(raw)
-   original=raw;baseline=JSON.parse(raw);open(v)
+   const raw=await f.text(),data=JSON.parse(raw)
+   start(data.format==='mapper-settings-1'?snapshot(data):raw)
   }catch(err){setError(err instanceof SyntaxError?'JSON形式を確認してください':String(err))}
  }}/></label>
  <p role="alert" style={{color:'#c04f37'}}>{error}</p>
@@ -75,7 +86,7 @@ export async function saveVil(json:string,deviceName?:string){
  if(a.some((v:any,i:number)=>v===-1&&b[i]!==v))throw Error('未定義枠に変更があります')
  const checked=convert(text)
  if(!eq(checked.keymap,vialGuiToVil(out,json,[]).keymap))throw Error('再読込で配列が変化しました')
- const name='Mapper07a-'+Date.now()+'.vil'
+ const name='Mapper07b-'+Date.now()+'.vil'
  const file=new File([text],name,{type:'application/octet-stream'})
  if(navigator.canShare?.({files:[file]})){
   try{await navigator.share({files:[file]})}
@@ -87,7 +98,7 @@ export async function saveVil(json:string,deviceName?:string){
 export function Bar({keyboard}:any){
  const [message,note]=useState('')
  return <div style={{display:'flex',alignItems:'center',gap:14,padding:'6px 14px',background:'#133b36',color:'white',fontSize:13}}>
- <b>Mapper 07a</b><span>配列のみ・実機書込なし</span>
+ <b>Mapper 07b</b><span>配列のみ・実機書込なし</span>
  <button style={{marginLeft:'auto',background:'#e6fff6',color:'#13473b',borderRadius:7,padding:'6px 12px'}} onClick={async()=>{
  try{const r=await saveVil(keyboard.serializeVialGui());note(r.success?'保存操作を完了':'キャンセル')}catch(e){note(String(e))}
  }}>コピーを保存</button><span role="status">{message}</span></div>

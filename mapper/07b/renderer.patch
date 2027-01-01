@@ -35,7 +35,7 @@
 +<html lang="ja">
 @@ -6 +6,3 @@
 -    <title>Pipette</title>
-+    <title>Mapper 07a · Pipette</title>
++    <title>Mapper 07b · Pipette</title>
 +    <link rel="icon" href="data:,">
 +    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'">
 @@ -10 +12 @@
