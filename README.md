@@ -1,3 +1,20 @@
+# Mapper 03 · roBaish / moNa2
+
+[試験版03 ZIPをダウンロード](https://raw.githubusercontent.com/ogimah/roBa-rmk/mapper-03/Mapper-03.zip) ｜ [書き込み・復旧手順](mapper/START.txt)
+
+実機未検証。開発版 `feat/win81-legacy-gesture50` の `cb0a4e4` に、接続中のレイヤー0の読み取り機能を追加しました。Mapper 02 とは別ブランチです。
+設定の書き込みやTD定義の読み取りは含みません。最初の確認はmoNa2で行ってください。
+
+- 左は `Mapper03/Mapper03-peripheral.uf2`、右は `Mapper03/Mapper03-central.uf2` を使用します。
+- 右最上段の両端を同時に2秒押し、60秒以内にBluefyで検索します。自機の表示名は MAP03-BT または登録名です。
+- 設定用の読み取りには暗号化された既存のBLE接続を使います。検索用の広告は新規接続を受け付けません。端末側の検出可否は実機で確認が必要です。
+- Webページは `mapper/index.html` をHTTPSで配信します。模擬テストは `cd mapper && node test.cjs` で実行できます。
+- ビルドは元の設定で `cargo build --release --locked --bins` を使用します。ベースと試験版のELFを別々に保存し、`python3 mapper/package.py ベースELFのフォルダ 試験版ELFのフォルダ --objcopy llvm-objcopy` で検証・梱包します。
+
+以下は開発元の説明です。
+
+---
+
 # roBa-rmk
 
 ## USB／Bluetooth名変更・トラボ共通ファーム試験版

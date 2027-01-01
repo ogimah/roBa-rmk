@@ -22,6 +22,23 @@ pub struct VialService<'a> {
 }
 
 impl<'a> VialService<'a> {
+    #[cfg(all(feature = "_ble", feature = "host_lock"))]
+    pub(crate) fn mapper_held(&self) -> bool {
+        self.ctx.keymap_dimensions().0 == 5 && self.ctx.keymap_dimensions().1 == 11
+            && self.ctx.keymap.read_matrix_key(0, 6) && self.ctx.keymap.read_matrix_key(0, 10)
+    }
+
+    pub(crate) fn mapper_layer_zero(&self) -> [u8; 114] {
+        let mut result = [0; 114];
+        result[..4].copy_from_slice(b"MAP3");
+        for i in 0..55 {
+            let action = self.ctx.get_action(0, i / 11, i % 11);
+            let offset = 4 + i as usize * 2;
+            result[offset..offset+2].copy_from_slice(&to_via_keycode(action).to_be_bytes());
+        }
+        result
+    }
+
     pub fn new(keymap: &'a KeyMap<'a>, config: &RmkConfig<'static>) -> Self {
         Self {
             ctx: KeyboardContext::new(keymap),

@@ -280,6 +280,8 @@ async fn run_ble_keyboard<
     let profile_manager = &mut profile_manager;
 
     let connection_loop = async {
+        let mut generation = 0u8;
+        let parts = [&server.mapper.part0, &server.mapper.part1, &server.mapper.part2, &server.mapper.part3, &server.mapper.part4, &server.mapper.part5];
         loop {
             // On the dongle slot, advertise directed to the bonded dongle or
             // as a seeking broadcast; on the normal profiles, plain HID.
@@ -331,7 +333,47 @@ async fn run_ble_keyboard<
                         disconnect(&conn).await;
                         continue;
                     }
-                    if let Either::Second(_) = select(
+                    // Emit a scannable beacon on the existing encrypted link.
+                    // This never accepts a second central or changes the HID profile.
+                    let mapper = async {
+                        let mut held = 0;
+                        loop {
+                            Timer::after_millis(100).await;
+                            let Some(service) = host_service else { continue };
+                            if !service.mapper_held() || !conn.raw().security_level().map(|s| s.encrypted()).unwrap_or(false) {
+                                held = 0;
+                                continue;
+                            }
+                            held += 1;
+                            if held < 16 { continue; }
+                            let snapshot = service.mapper_layer_zero();
+                            generation = generation.wrapping_add(1).max(1);
+                            for (i, part) in parts.into_iter().enumerate() {
+                                let mut packet = [generation; 20];
+                                packet[1..].copy_from_slice(&snapshot[i*19..i*19+19]);
+                                let _ = server.set(part, &packet);
+                            }
+                            let params = AdvertisementParameters {
+                                interval_min: Duration::from_millis(200),
+                                interval_max: Duration::from_millis(200),
+                                ..Default::default()
+                            };
+                            let data = Advertisement::NonconnectableScannableUndirected {
+                                adv_data: b"\x02\x01\x06\x03\x03\x0f\x18\x09\x09MAP03-BT",
+                                scan_data: &[],
+                            };
+                            let beacon = embassy_time::with_timeout(
+                                Duration::from_secs(2), peripheral.advertise(&params, data),
+                            ).await;
+                            if !matches!(&beacon, Ok(Ok(_))) { warn!("Mapper advertising failed"); }
+                            Timer::after_secs(60).await;
+                            drop(beacon);
+                            for part in parts { let _ = server.set(part, &[0; 20]); }
+                            while service.mapper_held() { Timer::after_millis(100).await; }
+                            held = 0;
+                        }
+                    };
+                    if let Either3::Second(_) = select3(
                         serve_keyboard_connection(
                             server,
                             &conn,
@@ -342,12 +384,14 @@ async fn run_ble_keyboard<
                             host_service,
                         ),
                         profile_manager.update_profile(),
+                        mapper,
                     )
                     .await
                     {
                         // When the profile changes, manually disconnect from the current host
                         disconnect(&conn).await;
                     }
+                    for part in parts { let _ = server.set(part, &[0; 20]); }
                 }
                 Either::First(Err(BleHostError::BleHost(Error::Timeout))) => {
                     warn!("Advertising timeout, sleep and wait for any key");

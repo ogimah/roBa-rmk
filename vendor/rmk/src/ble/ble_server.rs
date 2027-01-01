@@ -39,6 +39,23 @@ pub(crate) struct Server {
     pub(crate) device_config_service: DeviceConfigurationService,
     #[cfg(all(feature = "dongle", feature = "host"))]
     pub(crate) dongle_event_service: DongleEventService,
+    pub(crate) mapper: Mapper,
+}
+
+#[gatt_service(uuid = "f96d7820-9383-4bea-820a-bd742a1215bc")]
+pub(crate) struct Mapper {
+    #[characteristic(uuid = "f96d7830-9383-4bea-820a-bd742a1215bc", read, permissions(encrypted))]
+    pub(crate) part0: [u8; 20],
+    #[characteristic(uuid = "f96d7831-9383-4bea-820a-bd742a1215bc", read, permissions(encrypted))]
+    pub(crate) part1: [u8; 20],
+    #[characteristic(uuid = "f96d7832-9383-4bea-820a-bd742a1215bc", read, permissions(encrypted))]
+    pub(crate) part2: [u8; 20],
+    #[characteristic(uuid = "f96d7833-9383-4bea-820a-bd742a1215bc", read, permissions(encrypted))]
+    pub(crate) part3: [u8; 20],
+    #[characteristic(uuid = "f96d7834-9383-4bea-820a-bd742a1215bc", read, permissions(encrypted))]
+    pub(crate) part4: [u8; 20],
+    #[characteristic(uuid = "f96d7835-9383-4bea-820a-bd742a1215bc", read, permissions(encrypted))]
+    pub(crate) part5: [u8; 20],
 }
 
 /// One postcard-encoded [`crate::dongle::event::DongleEvent`] per notification.
