@@ -1,0 +1,236 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapper 06d | roBaish + moNa2</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:3vw;max-width:1220px;color:#193035;background:#edf2f0;font:16px/1.6 system-ui}
+header,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}h1{margin:0;letter-spacing:-1px}b{color:#086556}button{background:white;color:inherit;border:0;border-radius:10px;font:inherit;padding:.6em 1em;cursor:pointer}button:disabled{opacity:.5}#go,[aria-pressed=true]{background:#006958;color:white}
+pre{font:14px/1.6 system-ui;white-space:pre-wrap;background:#193035;color:white;padding:1em;border-radius:12px}
+nav button{flex:1;min-width:34px;padding:10px 0}#keys{position:relative;aspect-ratio:14/5.3;margin:2% 0}
+.key{position:absolute;width:6.7%;height:17.6%;padding:0;font-size:clamp(9px,1.6vw,19px);line-height:1.15;font-weight:600;border-bottom:3px solid #cedbd8}
+.key small{display:block;font:0.69em monospace;margin-top:.45em;color:#536662}
+.td{background:#fce4b8}.layer{background:#bce8dd}.dim{opacity:.65}
+#extra{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}#extra button{font-size:14px;padding:8px}
+footer{font-size:13px;color:#45615c}#detail{min-height:1.6em}
+@media(max-width:640px){#keys{min-width:670px}.wrap{overflow:auto}#extra{grid-template-columns:repeat(3,1fr)}}
+summary,.pick{display:block;background:white;padding:14px;margin:8px 0;border-radius:10px;cursor:pointer}
+summary{display:list-item}input{max-width:100%}pre{max-height:38vh;overflow:auto}
+</style>
+<header><h1>Mapper <b>06d</b></h1>ファイル照合　/　読み取り専用</header>
+<p>キーボード接続不要。ファイルは端末内で処理します。</p>
+<label class="pick">① 06cで保存したJSON　<input type="file" id="json"></label>
+<pre id="status">ファイルを選択してください</pre>
+<section id="viewer" hidden>
+<label class="pick">② 同じキーボードの .vil（任意）　<input type="file" id="vil"></label>
+<div id="report" style="white-space:pre-wrap;max-height:34vh;overflow:auto" role="status"></div>
+<small>未照合は一致に含みません。位置番号は0から。以下は06cの保存内容です。</small>
+<nav id="tabs"></nav><div class="wrap"><div id="keys"></div></div>
+<div id="detail"></div><div id="extra"></div><div id="groups"></div></section>
+<script>
+const keys=document.querySelector('#keys');
+const custom=["BT0", "BT1", "BT2", "BT3", "BT4", "Next\nBT", "Prev\nBT", "Clear\nBT", "Switch\nOutput", "Clear\nPeer", "GT1", "GT2", "GT3", "ST", "DD1+", "DD1-", "DD2+", "DD2-", "BN"];
+const tabs=document.querySelector('#tabs'),extra=document.querySelector('#extra'),detail=document.querySelector('#detail');
+const hex=n=>n.toString(16).padStart(4,'0').toUpperCase();
+function label(n){
+ if(n===104)return 'F13';
+ if(n===0)return '—';
+ if(n===1)return '▽';
+ if(n>=4&&n<=39)return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890'[n-4];
+ if(n>=58&&n<=69)return 'F'+(n-57);
+ if(n>=224&&n<232)return ['Ctrl','Shift','Alt','GUI','RCtrl','RShift','RAlt','RGUI'][n-224];
+ if(n>=0x5700&&n<0x5720)return 'TD'+(n&31);
+ if(n>=0x7e00&&n<0x7e20)return custom[n&31]||hex(n);
+ if(n>=0x4000&&n<0x5000)return 'L'+((n>>8)&15)+'/'+label(n&255);
+ if(n>=0x5220&&n<0x5240)return 'MO'+(n&31);
+ return ({40:'Enter',41:'Esc',42:'BS',43:'Tab',44:'Space',45:'-',46:'=',47:'[',48:']',49:'＼',51:';',52:"'",53:'`',54:',',55:'.',56:'/',57:'Caps',76:'Del',79:'→',80:'←',81:'↓',82:'↑',144:'かな',145:'英数'})[n]||hex(n);
+}
+const positions=[];
+for(let r=0;r<3;r++)for(let c=0;c<11;c++){
+ if(r===0&&c===5)continue;
+ const x=c<6?c:c+3;
+ positions.push([r*11+c,x,r+[.61,.13,0,.13,.25,.49,.25,.13,0,.13,.61][c],0]);
+}
+positions.push([39,8,1.49,0],[40,8,2.49,0],[33,0,3.61,0],[34,1,3.13,0],[35,2,3,0],[36,3.22,3.28,0],[37,4.42,3.7,9],[38,5.57,4,20],[41,7.46,4,-15],[42,8.6,3.7,-10],[43,13,3.61,0]);
+const virtual=[44,45,46,47,48,49,50,51,52,53,54,5];
+function render(data,layer){
+ keys.replaceChildren();extra.replaceChildren();detail.textContent='レイヤー '+layer+'　·　下段は仮想キー';
+ Array.from(tabs.children).forEach((t,i)=>t.setAttribute('aria-pressed',String(i===layer)));
+ for(const [i,x,y,angle] of [...positions,...virtual.map(i=>[i])]){
+  const n=data[layer*55+i],button=document.createElement('button');
+  if(x===undefined)button.textContent=label(n)+' · '+hex(n);
+  else{
+   button.className='key '+(n>=0x5700&&n<0x5720?'td':n<2?'dim':n>=0x4000&&n<0x5300?'layer':'');
+   button.style.cssText='left:'+x/14*100+'%;top:'+y/5.3*100+'%;transform:rotate('+angle+'deg)';
+   button.textContent=label(n);
+   const small=document.createElement('small');small.textContent=hex(n);button.append(small);
+  }
+  button.onclick=()=>detail.textContent='L'+layer+'　行 '+Math.floor(i/11)+'　列 '+i%11+'　'+label(n)+'　0x'+hex(n);
+  (x===undefined?extra:keys).append(button);
+ }
+}
+const codes={QK_BOOT:0x7c00,QK_REBOOT:0x7c01};
+function series(start,names){
+ names.split(' ').forEach((n,i)=>codes['KC_'+n]=start+i);
+}
+series(0,'NO TRNS');
+series(4,'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890'.split('').join(' '));
+series(40,'ENTER ESCAPE BSPACE TAB SPACE MINUS EQUAL LBRACKET RBRACKET BSLASH NONUS_HASH SCOLON QUOTE GRAVE COMMA DOT SLASH CAPSLOCK');
+series(70,'PSCREEN SCROLLLOCK PAUSE INSERT HOME PGUP DELETE END PGDOWN RIGHT LEFT DOWN UP NUMLOCK KP_SLASH KP_ASTERISK KP_MINUS KP_PLUS KP_ENTER KP_1 KP_2 KP_3 KP_4 KP_5 KP_6 KP_7 KP_8 KP_9 KP_0 KP_DOT');
+series(135,'RO KANA YEN HENK MHEN');
+series(209,'BTN1 BTN2 BTN3 BTN4 BTN5 BTN6 BTN7 BTN8 WH_U WH_D WH_L WH_R');
+series(224,'LCTRL LSHIFT LALT LGUI RCTRL RSHIFT RALT RGUI');
+for(let i=1;i<=24;i++)codes['KC_F'+i]=i<=12?57+i:91+i;
+Object.assign(codes,{KC_ESC:41,KC_ENT:40,KC_BSPC:42,KC_SPC:44,KC_DEL:76,KC_LCTL:224,KC_LSFT:225});
+function decode(v){
+ if(Number.isInteger(v)&&v>=0&&v<=65535)return v;
+ if(typeof v!=='string')return;
+ if(Object.prototype.hasOwnProperty.call(codes,v))return codes[v];
+ if(/^0x[0-9a-f]{1,4}$/i.test(v))return Number(v);
+ for(const [re,base] of [[/^TD\((\d+)\)$/,0x5700],[/^M(\d+)$/,0x7700],[/^USER(\d+)$/,0x7e00]]){
+  const m=v.match(re);if(m&&+m[1]<32)return base+Number(m[1]);
+ }
+ const m=v.match(/^(LT[0-7]|LCTL|LSFT|LALT|LGUI|LCA|C_S)\((KC_\w+)\)$/);
+ if(m&&Object.prototype.hasOwnProperty.call(codes,m[2])){
+  const hi=m[1].startsWith('LT')?64+Number(m[1][2]):{LCTL:1,LSFT:2,LALT:4,LGUI:8,LCA:5,C_S:3}[m[1]];
+  return hi*256+codes[m[2]];
+ }
+}
+function compare(layout,data){
+ const size=(a,n)=>Array.isArray(a)&&a.length===n;
+ if(!size(layout,8)||!layout.every(l=>size(l,5)&&l.every(r=>size(r,11)&&r.every(v=>typeof v==='string'||Number.isInteger(v)))))throw Error('8層 × 5行 × 11列のlayoutが必要です');
+ const lines=[];let same=0,diff=0,skip=0,unknown=0;
+ layout.flat(2).forEach((v,i)=>{
+  if(v===-1){skip++;return}
+  const n=decode(v);
+  if(n===data[i]){same++;return}
+  if(n===undefined)unknown++;else diff++;
+  lines.push('L'+Math.floor(i/55)+' 行'+Math.floor(i%55/11)+' 列'+i%11+'　'+(n===undefined?'未変換 ':'差分 ')+v+' → 06c '+hex(data[i]));
+ });
+ return ['一致 '+same+'　差分 '+diff+'　未変換 '+unknown+'　未定義(-1) '+skip,...lines].join('\n');
+}
+function checkSnapshot(vil,name){
+ if(!['mapper-layout-1','mapper-settings-1'].includes(vil.format)||!name||vil.name!==name)throw Error('ファイルの形式か機器名が違います');
+ const rows=vil.layout;
+ if(!Array.isArray(rows)||rows.length!==8||!rows.every(l=>Array.isArray(l)&&l.length===5&&l.every(r=>Array.isArray(r)&&r.length===11&&r.every(n=>Number.isInteger(n)&&n>=0&&n<=65535))))throw Error('配列データが不正です');
+ return rows;
+}
+codes.KC_JYEN=137;
+const timingIds=[2,7,6,18,19,22,23,25,26,27];
+const timings=['Combo','Tapping term','One Shot','Tap間隔','Caps Lock間隔','Permissive Hold','Hold on Other Key','Quick Tap','Unilateral Tap','Prior Idle'];
+function validate(file){
+ if(file?.format!=='mapper-settings-1')throw Error('06cのJSONを選択してください');
+ checkSnapshot(file,file.name);
+ const s=file.settings,valid=(x,max=65535)=>Number.isInteger(x)&&x>=0&&x<=max;
+ const vec=(v,len,max)=>Array.isArray(v)&&v.length===len&&v.every(x=>valid(x,max));
+ const mat=(v,n,len,max)=>Array.isArray(v)&&v.length===n&&v.every(r=>vec(r,len,max));
+ if(!s||!(/^[\dA-F]{16}$/i.test(s.uid))||!valid(s.layoutOptions,4294967295)||!mat(s.encoder,8,2)||!vec(s.timing,10)||!vec(s.macroBytes,512,255)||!mat(s.tapDance,32,5)||!mat(s.override,32,10,255)||!mat(s.combo,8,5))throw Error('追加設定の形式が違います');
+ return s;
+}
+function encodeMacro(ops){
+ const out=[];
+ if(!Array.isArray(ops))return;
+ for(const a of ops){
+  if(!Array.isArray(a)||a.length<2)return;
+  const [type,...args]=a;
+  if(type==='text'){
+   if(args.length!==1||typeof args[0]!=='string'||!/^[ -~]*$/.test(args[0])||args[0].length>512)return;
+   for(const ch of args[0])out.push(ch.charCodeAt(0));
+  }else if(type==='delay'){
+   const n=args[0];if(args.length!==1||!Number.isInteger(n)||n<0||n>=65025)return;
+   out.push(1,4,n%255+1,Math.floor(n/255)+1);
+  }else{
+   const kind=['','tap','down','up'].indexOf(type);if(kind<1)return;
+   for(const arg of args){
+    const n=decode(arg);if(!n||n>255)return;
+    out.push(1,kind,n);
+   }
+  }
+ }
+ return out;
+}
+function macros(bytes){
+ const rows=[];let start=0;
+ bytes.forEach((v,i)=>{if(!v&&rows.length<32){rows.push(bytes.slice(start,i));start=i+1}});
+ return rows;
+}
+function parseVil(text){
+ // Preserve decimal 64-bit UIDs before JSON.parse converts them to a Number.
+ const v=JSON.parse(text.replace(/("uid"\s*:\s*)(\d+)(?=\s*[,}])/g,'$1"$2"'));
+ if(typeof v.uid!=='string'||!/^\d{1,20}$/.test(v.uid))throw Error('UIDが確認できません');
+ const h=BigInt(v.uid).toString(16).padStart(16,'0');
+ if(h.length!==16)throw Error('UID範囲外');
+ v.uidHex=h.match(/../g).reverse().join('').toUpperCase();
+ return v;
+}
+function compareVil(f,v){
+ const s=validate(f);
+ if(v.uidHex!==s.uid.toUpperCase())throw Error('Vial UIDが異なるため照合中止');
+ const lines=['UID一致（個体識別は対象外）','配列　'+compare(v.layout,f.layout.flat(2))];
+ function group(name,actual,read){
+  let equal=0;const diff=[],skip=[];
+  actual.forEach((row,i)=>{
+   const val=read(i);
+   if(val===undefined)skip.push(i);
+   else if(JSON.stringify(val)===JSON.stringify(row))equal++;
+   else diff.push(i);
+  });
+  lines.push(name+'　一致 '+equal+' / '+actual.length+'　差分 '+diff.length+'　未照合 '+skip.length+(diff.length?'　差分位置 ['+diff.join(', ')+']':''));
+ }
+ const row=(a,n,last=false)=>{
+  if(!Array.isArray(a)||a.length!==n)return;
+  const r=a.map((x,i)=>last&&i===n-1?x:decode(x));
+  if(r.every(x=>Number.isInteger(x)&&x>=0&&x<=65535))return r;
+ };
+ group('回転',s.encoder,i=>row(v.encoder_layout?.[i]?.[0],2));
+ group('Tap Dance',s.tapDance,i=>row(v.tap_dance?.[i],5,true));
+ group('Combo',s.combo,i=>row(v.combo?.[i],5));
+ group('本体設定',s.timing,i=>v.settings?.[timingIds[i]]);
+ group('レイアウト',[s.layoutOptions],()=>v.layout_options>=0?v.layout_options:undefined);
+ const m=macros(s.macroBytes);
+ if(m.length===32)group('マクロ',m,i=>encodeMacro(v.macro?.[i]));
+ else lines.push('マクロ　区切り不足のため未照合');
+ group('Override',s.override,i=>{
+  const a=v.key_override?.[i];
+  if(Array.isArray(a)&&a.length===10&&a.every(x=>Number.isInteger(x)&&x>=0&&x<=255))return a;
+ });
+ return lines.join('\n');
+}
+const byId=id=>document.getElementById(id);
+let current;
+function display(file){
+ const s=validate(file),data=file.layout.flat(2);
+ tabs.replaceChildren();
+ for(let i=0;i<8;i++){
+  const t=document.createElement('button');t.textContent='L'+i;t.onclick=()=>render(data,i);tabs.append(t);
+ }
+ render(data,0);
+ const entries=byId('groups');entries.replaceChildren();
+ function section(title,lines){
+  const d=document.createElement('details'),h=document.createElement('summary'),p=document.createElement('pre');
+  h.textContent=title;p.textContent=lines.join('\n');d.append(h,p);entries.append(d);
+ }
+ section('エンコーダー　反時計 / 時計',s.encoder.map((r,i)=>'L'+i+'　'+r.map(label).join(' / ')));
+ section('本体設定・レイアウト',['Layout　'+s.layoutOptions,...s.timing.map((n,i)=>timings[i]+'　'+n)]);
+ section('Tap Dance　単打 / 長押し / 二度打ち / タップ後長押し / 判定時間',s.tapDance.map((r,i)=>'TD'+i+'　'+r.slice(0,4).map(label).join(' / ')+' / '+r[4]+' ms'));
+ section('Combo',s.combo.map((r,i)=>i+'　'+r.slice(0,4).map(label).join(' + ')+' → '+label(r[4])));
+ section('Key Override　Vial形式',s.override.map((r,i)=>i+'　'+r.map(n=>hex(n).slice(2)).join(' ')));
+ section('マクロ　内容は非表示',macros(s.macroBytes).map((r,i)=>'M'+i+'　'+r.length+' バイト'));
+ byId('status').textContent=file.name+'　配列440枠・追加設定7項目を読み込みました';
+ byId('viewer').hidden=false;current=file;
+}
+for(const id of ['json','vil']){
+ const input=byId(id);
+ input.onchange=async()=>{
+  const file=input.files[0];if(!file)return;
+  const out=byId(id==='json'?'status':'report');
+  byId('json').disabled=byId('vil').disabled=true;
+  byId('report').textContent='';
+  if(id==='json'){byId('viewer').hidden=true;current=null}
+  try{
+   if(file.size>4194304)throw Error('4MBを超えています');
+   const text=await file.text();
+   if(id==='json')display(JSON.parse(text));
+   else out.textContent=compareVil(current,parseVil(text));
+  }catch(e){out.textContent=e instanceof SyntaxError?'ファイルの形式を確認してください':e.message}
+  finally{input.value='';byId('json').disabled=byId('vil').disabled=false}
+ };
+}
+</script></html>

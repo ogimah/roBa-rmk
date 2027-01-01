@@ -1,0 +1,17 @@
+const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('fs');
+const js=fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
+const c={document:{querySelector:()=>({}),getElementById:()=>({})}};
+vm.runInNewContext(js,c);
+const v=c.parseVil(fs.readFileSync('../../config/261109_robaish.vil','utf8'));
+assert.equal(v.uidHex,'B9BC09B29D374CEA');
+const rows=(n,k)=>Array.from({length:n},()=>Array(k).fill(0));
+const f={name:'test',format:'mapper-settings-1',layout:v.layout.map(l=>l.map(r=>r.map(x=>c.decode(x)??0))),settings:{uid:v.uidHex,layoutOptions:0,encoder:rows(8,2),timing:Array(10).fill(0),macroBytes:Array(512).fill(0),combo:rows(8,5),override:rows(32,10),tapDance:v.tap_dance.map(r=>r.map(x=>c.decode(x)))}};
+assert.match(c.compareVil(f,v),/一致 376　差分 0/);
+assert.match(c.compareVil(f,v),/Tap Dance　一致 32/);
+assert.match(c.compareVil(f,v),/Override　一致 0 .*未照合 32/);
+assert.throws(()=>c.compareVil(f,{...v,uidHex:'0000000000000000'}));
+assert.equal(String(c.encodeMacro([['tap','KC_A','KC_B'],['delay',255]])),'1,1,4,1,1,5,1,4,1,2');
+assert.equal(c.encodeMacro([['unknown',1]]),undefined);
+assert.throws(()=>c.validate({...f,settings:{...f.settings,macroBytes:[]}}));
+assert.doesNotMatch(js,/fetch\(|writeValue|navigator.bluetooth/);
+console.log('06d tests passed');
