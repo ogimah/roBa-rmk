@@ -1,0 +1,43 @@
+--- a/src/renderer/App.tsx
++++ b/src/renderer/App.tsx
+@@ -2,0 +3 @@
++import { Start, Bar } from '../web/mapper'
+@@ -55,0 +57 @@
++  const [webScale, setWebScale] = useState(() => innerHeight < 740 ? 0.6 : 0.7)
+@@ -129,2 +131,2 @@
+-    keymapScale: devicePrefs.keymapScale,
+-    setKeymapScale: devicePrefs.setKeymapScale,
++    keymapScale: webScale,
++    setKeymapScale: (n:number) => setWebScale(Math.min(2, Math.max(0.3, Math.round(n*10)/10))),
+@@ -379,15 +381 @@
+-    return (
+-      <AppDisconnectedView
+-        deviceSyncing={deviceSyncing}
+-        device={device}
+-        sync={sync}
+-        lifecycle={lifecycle}
+-        themeCtx={themeCtx}
+-        devicePrefs={devicePrefs}
+-        appConfig={appConfig}
+-        hub={hub}
+-        startupNotification={startupNotification}
+-        updateCheck={updateCheck}
+-        syncUpdate={syncUpdate}
+-      />
+-    )
++    return <Start open={(v:any)=>{device.connectPipetteFile(v.definition.name);keyboard.loadPipetteFile(v)}}/>
+@@ -403,0 +392 @@
++        <Bar keyboard={keyboard}/>
+--- a/src/renderer/tauri.html
++++ b/src/renderer/tauri.html
+@@ -2 +2 @@
+-<html lang="en">
++<html lang="ja">
+@@ -6 +6,3 @@
+-    <title>Pipette</title>
++    <title>Mapper 08b · Pipette</title>
++    <link rel="icon" href="data:,">
++    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'">
+@@ -10 +12 @@
+-    <script type="module" src="./tauri-main.ts"></script>
++    <script type="module" src="./mapper-main.ts"></script>

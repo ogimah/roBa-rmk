@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+[data-testid="tabbed-keycodes-root"],
+[data-testid="tabbed-keycodes-root"] .grid-rows-1 {
+  min-width: 0;
+}
+[data-testid="tabbed-keycodes-root"] .grid-rows-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1200px) {
+  [data-testid="editor-content"] { padding: 6px; }
+  [data-testid="keymap-picker-region"] { min-height: 188px; }
+  [data-testid="keymap-picker-region"] > .shrink-0 { width: 136px; }
+  [data-testid="tabbed-keycodes-root"] > :first-child .overflow-x-auto {
+    flex-wrap: wrap;
+  }
+  [data-testid="tabbed-keycodes-root"] > :first-child .overflow-x-auto button {
+    padding-inline: 5px;
+    min-height: 32px;
+  }
+  [data-testid="tabbed-keycodes-root"] .grid-rows-1 > .overflow-y-auto {
+    min-width: 0;
+    overflow: auto;
+  }
+  [data-testid="tabbed-keycodes-root"] .grid-rows-1 > .overflow-y-auto > .flex.gap-x-3 {
+    flex-wrap: wrap;
+  }
+}
+@media (pointer: coarse) {
+  [data-testid="tabbed-keycodes-root"] .justify-between > p.text-content-muted { display:none; }
+}
+.audit {position:fixed;inset:0;z-index:10001;display:grid;place-items:center;background:#07252bb0;color:#183733;font-size:14px}
+.audit section {background:white;width:min(94vw,960px);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;border-radius:15px}
+.audit header,.audit-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px}
+.audit header {background:#123c37;color:white;font-size:18px;justify-content:space-between}
+.audit button,.audit-actions label {background:#e2f4ee;color:#164e42;font-size:14px;border-radius:8px;padding:10px 14px;cursor:pointer}
+.audit p {padding:4px 18px 14px;overflow-wrap:anywhere}
+.audit-scroll {overflow:auto;min-height:0;overscroll-behavior:contain}
+.audit table {width:100%;table-layout:fixed;border-collapse:collapse;text-align:left}
+.audit th,.audit td {overflow-wrap:anywhere;padding:12px 14px;border-bottom:1px solid #d8e5e3}
+.audit th {position:sticky;top:0;background:#edf3f2}
+.audit td:last-child {background:#effbf6;color:#046244;font-weight:600}
