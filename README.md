@@ -1,3 +1,7 @@
+# Mapper 06a | 05ファームのまま配列比較
+
+[読取専用ページ](mapper/06/index.html) をHTTPSで配信。機器ごとにブラウザ内にキー割当だけを保存し、次回読取と比較。または同じ機種の.vilを選択。UIDは照合せず、未定義と未変換は別集計。マクロなどの定義は対象外。設定復旧用には元の.vilを保管。テストは `cd mapper/06 && node test.cjs`。以下は使用する05ファームの説明。
+
 # Mapper 05 · roBaish / moNa2
 
 [全機能の開発計画と合格条件](mapper/ROADMAP.md)
