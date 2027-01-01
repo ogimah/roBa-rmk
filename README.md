@@ -1,14 +1,13 @@
-# Mapper 04 · roBaish / moNa2
+# Mapper 05 · roBaish / moNa2
 
 [全機能の開発計画と合格条件](mapper/ROADMAP.md)
 
-[試験版04 ZIPをダウンロード](https://raw.githubusercontent.com/ogimah/roBa-rmk/mapper-04/Mapper-04.zip) ｜ [書き込み・復旧手順](mapper/START.txt)
+[試験版05 ZIPをダウンロード](https://raw.githubusercontent.com/ogimah/roBa-rmk/mapper-05/Mapper-05.zip) ｜ [書き込み・復旧手順](mapper/START.txt)
 
-実機未検証。03をベースに全8レイヤーを読み取り、実配列と仮想キーを表示します。03からの更新は右側だけです。
-設定の書き込みやTD定義の読み取りは含みません。最初の確認はmoNa2で行ってください。
+実機未検証。04から右側のみ更新。moNa2で先に.vilを保存。L7左上の透明キーとF13の間だけ書き換えます。手順と復旧方法は上記リンクを参照。
 
-- 左は `Mapper04/Mapper04-peripheral.uf2`、右は `Mapper04/Mapper04-central.uf2` を使用します。
-- 右最上段の両端を同時に2秒押し、60秒以内にBluefyで検索します。自機の表示名は MAP04-BT または登録名です。
+- 左は `Mapper05/Mapper05-peripheral.uf2`、右は `Mapper05/Mapper05-central.uf2` を使用します。
+- 右最上段の両端を同時に2秒押し、60秒以内にBluefyで検索します。自機の表示名は MAP05-BT または登録名です。
 - 設定用の読み取りには暗号化された既存のBLE接続を使います。検索用の広告は新規接続を受け付けません。端末側の検出可否は実機で確認が必要です。
 - Webページは `mapper/index.html` をHTTPSで配信します。模擬テストは `cd mapper && node test.cjs` で実行できます。
 - ビルドは元の設定で `cargo build --release --locked --bins` を使用します。ベースと試験版のELFを別々に保存し、`python3 mapper/package.py ベースELFのフォルダ 試験版ELFのフォルダ --objcopy llvm-objcopy` で検証・梱包します。

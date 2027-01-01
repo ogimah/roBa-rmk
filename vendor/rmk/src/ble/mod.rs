@@ -347,24 +347,46 @@ async fn run_ble_keyboard<
                             held += 1;
                             if held < 16 { continue; }
                             generation = generation.wrapping_add(1).max(1);
+                            let token = embassy_time::Instant::now().as_ticks().to_be_bytes();
+                            let publish = |generation| {
                             for (i, part) in parts.into_iter().enumerate() {
-                                let packet = service.mapper_page(i as u8, generation);
+                                let mut packet = service.mapper_page(i as u8, generation);
+                                if i == 5 { packet[146..].copy_from_slice(&token); }
                                 let _ = server.set(part, &packet);
                             }
+                            };
+                            if server.set(&server.mapper.trial, &[0;12]).is_err() { continue; }
+                            publish(generation);
                             let params = AdvertisementParameters {
                                 interval_min: Duration::from_millis(200),
                                 interval_max: Duration::from_millis(200),
                                 ..Default::default()
                             };
                             let data = Advertisement::NonconnectableScannableUndirected {
-                                adv_data: b"\x02\x01\x06\x03\x03\x0f\x18\x09\x09MAP04-BT",
+                                adv_data: b"\x02\x01\x06\x03\x03\x0f\x18\x09\x09MAP05-BT",
                                 scan_data: &[],
                             };
                             let beacon = embassy_time::with_timeout(
                                 Duration::from_secs(2), peripheral.advertise(&params, data),
                             ).await;
                             if !matches!(&beacon, Ok(Ok(_))) { warn!("Mapper advertising failed"); }
-                            Timer::after_secs(60).await;
+                            let end = embassy_time::Instant::now() + Duration::from_secs(60);
+                            let mut applied = false;
+                            loop {
+                                Timer::after_millis(50).await;
+                                if embassy_time::Instant::now() >= end ||
+                                    !conn.raw().security_level().map(|s| s.encrypted()).unwrap_or(false) { break; }
+                                if applied { continue; }
+                                if let Ok(cmd) = server.get(&server.mapper.trial) {
+                                    if cmd[0] != 5 || cmd[1] != generation || cmd[4..] != token { continue; }
+                                    let _ = server.set(&server.mapper.trial, &[0;12]);
+                                    if service.mapper_trial(cmd[2],cmd[3]).await {
+                                        applied = true;
+                                        generation = generation.wrapping_add(1).max(1);
+                                        publish(generation);
+                                    }
+                                }
+                            }
                             drop(beacon);
                             for part in parts { let _ = server.set(part, &[0; 154]); }
                             while service.mapper_held() { Timer::after_millis(100).await; }

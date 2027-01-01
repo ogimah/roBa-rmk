@@ -56,6 +56,8 @@ pub(crate) struct Mapper {
     pub(crate) part4: [u8; 154],
     #[characteristic(uuid = "f96d7835-9383-4bea-820a-bd742a1215bc", read, permissions(encrypted), value = [0u8; 154])]
     pub(crate) part5: [u8; 154],
+    #[characteristic(uuid = "f96d7836-9383-4bea-820a-bd742a1215bc", write, permissions(encrypted))]
+    pub(crate) trial: [u8; 12],
 }
 
 /// One postcard-encoded [`crate::dongle::event::DongleEvent`] per notification.

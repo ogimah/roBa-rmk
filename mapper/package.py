@@ -10,7 +10,7 @@ def pack(elf, prefix, obj):
         buf = dest.with_suffix('.bin').read_bytes()
         sp, reset = struct.unpack_from('<II', buf)
         assert 0x20020000 <= sp <= 0x20040000 and reset & 1 and 0x27000 <= reset < 0x27000+len(buf)
-        assert (b'MAP04-BT' in buf) == (prefix.name == 'Mapper04' and side == 'central')
+        assert (b'MAP05-BT' in buf) == (prefix.name == 'Mapper05' and side == 'central')
         buf += b'\xff' * (-len(buf) % 256)
         data = b''.join(struct.pack('<8I256s220xI',0x0a324655,0x9e5d5157,0x2000,0x27000+i,256,
                     i//256,len(buf)//256,0xada52840,buf[i:i+256],0x0ab16f30)
@@ -26,10 +26,10 @@ if __name__ == '__main__':
     a=p.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
-        for name,elf in [('baseline',a.baseline),('Mapper04',a.trial)]:
+        for name,elf in [('baseline',a.baseline),('Mapper05',a.trial)]:
             (root/name).mkdir()
             pack(elf,root/name/name,a.objcopy)
-        with zipfile.ZipFile('Mapper-04.zip','w',zipfile.ZIP_DEFLATED) as z:
+        with zipfile.ZipFile('Mapper-05.zip','w',zipfile.ZIP_DEFLATED) as z:
             hashes=[]
             for image in sorted(root.glob('*/*.uf2')):
                 name=image.relative_to(root).as_posix()

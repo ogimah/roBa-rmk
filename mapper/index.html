@@ -1,5 +1,5 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mapper 04 | roBaish + moNa2</title>
+<title>Mapper 05 | roBaish + moNa2</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:3vw;max-width:1220px;color:#193035;background:#edf2f0;font:16px/1.6 system-ui}
 header,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}h1{margin:0;letter-spacing:-1px}b{color:#086556}button{background:white;color:inherit;border:0;border-radius:10px;font:inherit;padding:.6em 1em;cursor:pointer}button:disabled{opacity:.5}#go,[aria-pressed=true]{background:#006958;color:white}
@@ -12,9 +12,10 @@ nav button{flex:1;min-width:34px;padding:10px 0}#keys{position:relative;aspect-r
 footer{font-size:13px;color:#45615c}#detail{min-height:1.6em}
 @media(max-width:640px){#keys{min-width:670px}.wrap{overflow:auto}#extra{grid-template-columns:repeat(3,1fr)}}
 </style>
-<header><h1>Mapper <b>04</b></h1><span>roBaish + moNa2　/　読み取り専用</span><button id="go">8レイヤーを読む</button></header>
+<header><h1>Mapper <b>05</b></h1><span>roBaish + moNa2　/　1キー保存試験</span><button id="go">8レイヤーを読む</button></header>
 <p>右手側の最上段の両端を同時に2秒押して離し、60秒以内に自分のキーボードを選んでください。</p>
-<pre id="log" role="status">待機中　·　試験版04用</pre>
+<pre id="log" role="status">待機中　·　試験版05用</pre>
+<button id="trial" hidden></button>
 <nav id="tabs"></nav><div class="wrap"><div id="keys"></div></div>
 <div id="detail" aria-live="polite"></div><div id="extra"></div>
 <footer>キーをタップすると行・列とVialコードを確認できます。TDは割当番号のみ表示。エンコーダーの回転は対象外です。</footer>
@@ -26,6 +27,7 @@ const custom=["BT0", "BT1", "BT2", "BT3", "BT4", "Next\nBT", "Prev\nBT", "Clear\
 const tabs=document.querySelector('#tabs'),extra=document.querySelector('#extra'),detail=document.querySelector('#detail');
 const hex=n=>n.toString(16).padStart(4,'0').toUpperCase();
 function label(n){
+ if(n===104)return 'F13';
  if(n===0)return '—';
  if(n===1)return '▽';
  if(n>=4&&n<=39)return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890'[n-4];
@@ -66,16 +68,58 @@ async function readAll(svc){
  for(let i=0;i<6;i++){
   const ch=await svc.getCharacteristic(uuid(30+i));
   const d=await ch.readValue();
-  if(d.byteLength!==154)throw Error('受信 '+d.byteLength+' / 154 バイト。試験版04を確認');
+  if(d.byteLength!==154)throw Error('受信 '+d.byteLength+' / 154 バイト。試験版05を確認');
   if(!d.getUint8(4))throw Error('ロック中。もう一度長押ししてください');
-  if(d.getUint32(0)!==0x4d415034||d.getUint8(5)!==i)throw Error('版または順序が不一致');
+  if(d.getUint32(0)!==0x4d415035||d.getUint8(5)!==i)throw Error('版または順序が不一致');
   generation??=d.getUint8(4);
   if(generation!==d.getUint8(4))throw Error('途中で設定モードが切り替わりました');
+  if(i===5){
+   result.token=Array.from({length:8},(_,k)=>d.getUint8(146+k));
+   result.generation=generation;
+  }
   for(let j=6;j<154&&result.length<440;j+=2)result.push(d.getUint16(j));
  }
  return result;
 }
+const trial=document.querySelector('#trial');
+function offer(device,svc,data){
+ const old=data[385],next=old===1?104:1;
+ show('L7 左上　'+label(old)+'　'+hex(old));
+ if(!device.id||![1,104].includes(old))return show('試験対象外。変更しません');
+ const key='mapper05:'+device.id;
+ const saved=localStorage.getItem(key);
+ const sameOthers=(a,b)=>a.length===440&&a.every((v,i)=>i===385||v===b[i]);
+ if(old===104&&(!saved||!sameOthers(JSON.parse(saved),data)))
+  return show('変更前の記録と照合できません。元の.vilで確認してください');
+ trial.hidden=false;
+ trial.textContent=old===1?'L7 左上を ▽ → F13 に変更':'L7 左上を F13 → ▽ に復元';
+ trial.onclick=async()=>{
+  if(!confirm(device.name+'　'+trial.textContent+'。設定を保存しますか？'))return;
+  trial.hidden=true;go.disabled=true;
+  try{
+   if(old===1)localStorage.setItem(key,JSON.stringify(data));
+   const ch=await svc.getCharacteristic(uuid(36));
+   const cmd=Uint8Array.of(5,data.generation,old,next,...data.token);
+   if(ch.writeValueWithResponse)await ch.writeValueWithResponse(cmd);
+   else await ch.writeValue(cmd);
+   for(let i=0;i<5;i++){
+    await new Promise(done=>setTimeout(done,300));
+    const check=await readAll(svc);
+    if(String(check.token)!==String(data.token)||!sameOthers(data,check))throw Error('他の設定または接続が変わりました');
+    if(check.generation!==data.generation&&check[385]===next){
+     render(check,7);
+     Array.from(tabs.children).forEach((t,i)=>t.onclick=()=>render(check,i));
+     show('再読込一致　L7 左上 '+label(next)+'　他439件一致。5秒以上待ち、電源を入れ直して再確認');
+     return;
+    }
+   }
+   throw Error('応答が変わりません。解除期限と試験版を確認');
+  }catch(e){show('反映未確認。再送せず電源再投入後に読み直してください。'+e.message)}
+  finally{go.disabled=false}
+ };
+}
 go.onclick=async()=>{
+ trial.hidden=true;trial.onclick=null;
  keys.replaceChildren();tabs.replaceChildren();extra.replaceChildren();detail.textContent="";log.textContent='';
  if(!navigator.bluetooth?.requestDevice)return show('Bluefyでこのページを開いてください');
  go.disabled=true;
@@ -94,7 +138,8 @@ go.onclick=async()=>{
   for(let i=0;i<8;i++){
    const t=document.createElement('button');t.textContent='L'+i;t.onclick=()=>render(data,i);tabs.append(t);
   }
-  render(data,0);show('MAP 04　読み取り成功　440 / 440');
+  render(data,0);show('MAP 05　読み取り成功　440 / 440');
+  step='元設定の照合';offer(d,svc,data);
  }catch(e){show(step+'　'+e.name+' '+e.message)}
  finally{go.disabled=false}
 };

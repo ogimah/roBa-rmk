@@ -29,9 +29,18 @@ impl<'a> VialService<'a> {
     }
 
     // Six 74-code pages retain the existing GATT handles. Final four slots are padding.
+    // One reversible, compare-and-set operation on the upper left key of L7.
+    pub(crate) async fn mapper_trial(&self, old: u8, new: u8) -> bool {
+        if !matches!((old,new), (1,104) | (104,1)) { return false; }
+        let current = self.ctx.get_action(7,0,0);
+        if current != from_via_keycode(old as u16) { return false; }
+        self.ctx.set_action(7,0,0,from_via_keycode(new as u16)).await;
+        true
+    }
+
     pub(crate) fn mapper_page(&self, page: u8, generation: u8) -> [u8; 154] {
         let mut packet = [0; 154];
-        packet[..4].copy_from_slice(b"MAP4");
+        packet[..4].copy_from_slice(b"MAP5");
         packet[4] = generation;
         packet[5] = page;
         for (j, slot) in packet[6..].chunks_exact_mut(2).enumerate() {
