@@ -1,0 +1,66 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+[data-testid="tabbed-keycodes-root"],
+[data-testid="tabbed-keycodes-root"] .grid-rows-1 {
+  min-width: 0;
+}
+[data-testid="tabbed-keycodes-root"] .grid-rows-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1200px) {
+  [data-testid="editor-content"] { padding: 6px; }
+  [data-testid="keymap-picker-region"] { min-height: 188px; }
+  [data-testid="keymap-picker-region"] > .shrink-0 { width: 136px; }
+  [data-testid="tabbed-keycodes-root"] > :first-child .overflow-x-auto {
+    flex-wrap: wrap;
+  }
+  [data-testid="tabbed-keycodes-root"] > :first-child .overflow-x-auto button {
+    padding-inline: 5px;
+    min-height: 32px;
+  }
+  [data-testid="tabbed-keycodes-root"] .grid-rows-1 > .overflow-y-auto {
+    min-width: 0;
+    overflow: auto;
+  }
+  [data-testid="tabbed-keycodes-root"] .grid-rows-1 > .overflow-y-auto > .flex.gap-x-3 {
+    flex-wrap: wrap;
+  }
+}
+@media (pointer: coarse) {
+  [data-testid="tabbed-keycodes-root"] .justify-between > p.text-content-muted { display:none; }
+}
+.audit {position:fixed;inset:0;z-index:10001;display:grid;place-items:center;background:#07252bb0;color:#183733;font-size:14px}
+.audit section {background:white;width:min(94vw,960px);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;border-radius:15px}
+.audit header,.audit-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px}
+.audit header {background:#123c37;color:white;font-size:18px;justify-content:space-between}
+.audit button,.audit-actions label {background:#e2f4ee;color:#164e42;font-size:14px;border-radius:8px;padding:10px 14px;cursor:pointer}
+.audit p {padding:4px 18px 14px;overflow-wrap:anywhere}
+.audit-scroll {overflow:auto;min-height:0;overscroll-behavior:contain}
+.audit table {width:100%;table-layout:fixed;border-collapse:collapse;text-align:left}
+.audit th,.audit td {overflow-wrap:anywhere;padding:12px 14px;border-bottom:1px solid #d8e5e3}
+.audit th {position:sticky;top:0;background:#edf3f2}
+.audit td:last-child {background:#effbf6;color:#046244;font-weight:600}
+.landing{height:100vh;height:100dvh;overflow:auto;display:flex;align-items:safe center;justify-content:center;background:#edf3ef;color:#173c38;font:16px/1.75 system-ui}
+.landing section{width:min(92vw,550px);padding:clamp(22px,4vw,42px);margin:auto;background:white;border-radius:24px;box-shadow:0 14px 48px #173c3812}
+.landing h1{font-size:46px;letter-spacing:-2px;font-weight:700;line-height:1.2;margin-bottom:18px}
+.landing .eyebrow{font-size:13px;letter-spacing:2px;font-weight:600;color:#407a70}
+.landing button,.landing label{display:block;width:100%;border-radius:12px;padding:15px;text-align:center;cursor:pointer;font-weight:600}
+.landing button{margin:22px 0 10px;color:white;background:#106156}
+.landing label{background:#e6f1ee}
+.landing aside,.landing a{font-size:13px;color:#49605e;margin-top:20px}
+.landing [role=alert]{overflow-wrap:anywhere}
+.daily{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 12px;background:#133b36;color:#fff;font:14px system-ui}
+.daily>button,.daily>label,.draft summary,.draft button{padding:9px 10px!important;cursor:pointer;background:#ffffff16;border-radius:8px}
+.daily>button:disabled{opacity:.6}
+.daily>[role=status]:empty{display:none}
+.draft{position:relative}
+.draft>div{position:absolute;top:110%;right:0;z-index:500;background:#133b36;border-radius:10px;padding:8px;display:grid;gap:6px;width:210px}
+[data-testid=lock-status],[data-testid=status-analyze-button],[data-testid=status-view-analytics],[data-testid=typing-test-button],[data-testid=typing-record-button],[data-testid=status-bar] select:first-child,[data-testid=status-bar] .text-edge{display:none}
+[data-testid=status-bar]{overflow-x:auto;min-height:36px}
+[data-testid=status-bar]>div{min-width:max-content}
+@supports(height:100dvh){.h-screen{height:100dvh}}
+@media (orientation:portrait){
+ [data-testid=keymap-picker-region]{flex-direction:column;min-height:370px}
+ [data-testid=keymap-picker-region]>.shrink-0{width:100%;height:124px}
+ [data-testid=tabbed-keycodes-root] button{min-height:35px}
+ .daily{gap:5px;padding:6px}
+}
