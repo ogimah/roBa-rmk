@@ -9,7 +9,7 @@ mkdir "$3"
 git -C "$1" archive "$up" src vite.tauri.config.ts LICENSE LICENSES | tar -xf - -C "$3"
 git -C "$2" archive "$web" src/web/storage.ts src/web/file-io.ts | tar -xf - -C "$3"
 cp "$here"/package*.json "$here"/README.md "$here"/verify.py "$3"/
-cp "$here"/mapper-main.ts "$3"/src/renderer/
+cp "$here"/tablet.css "$here"/mapper-main.ts "$3"/src/renderer/
 cp "$here"/ble.js "$here"/mapper.tsx "$here"/install.ts "$3"/src/web/
 cp "$here"/../../vial.json "$3"/src/web/definition.json
 cd "$3"

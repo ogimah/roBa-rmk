@@ -37,6 +37,20 @@ with TemporaryDirectory() as temp, sync_playwright() as w:
     sample.write_text(json.dumps(orig))
     load(sample)
     expect(p.get_by_test_id('editor-content')).to_be_visible()
+    p.get_by_text('Layers',exact=True).first.tap()
+    for width,height in [(1024,684),(960,660),(1180,740),(1024,768)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        p.wait_for_timeout(250)
+        panel=p.get_by_test_id('keymap-picker-region')
+        metrics=panel.evaluate("""e=>{
+          const tabs=e.querySelector('[data-testid=tabbed-keycodes-root] .overflow-x-auto')
+          const items=e.querySelector('.grid-rows-1 > .overflow-y-auto:not(.invisible)')
+          return [e.scrollWidth-e.clientWidth,tabs.scrollWidth-tabs.clientWidth,
+                  items.scrollWidth-items.clientWidth,items.clientHeight]
+        }""")
+        print(width,height,metrics)
+        assert metrics[:3]==[0,0,0] and metrics[3]>=90
+    p.get_by_text('Basic',exact=True).first.tap()
     print('Initial zoom',p.get_by_test_id('scale-display').first.inner_text())
     assert json.loads(save('base.vil').read_text())==orig
     p.get_by_text('Q',exact=True).first.tap()
