@@ -346,11 +346,9 @@ async fn run_ble_keyboard<
                             }
                             held += 1;
                             if held < 16 { continue; }
-                            let snapshot = service.mapper_layer_zero();
                             generation = generation.wrapping_add(1).max(1);
                             for (i, part) in parts.into_iter().enumerate() {
-                                let mut packet = [generation; 20];
-                                packet[1..].copy_from_slice(&snapshot[i*19..i*19+19]);
+                                let packet = service.mapper_page(i as u8, generation);
                                 let _ = server.set(part, &packet);
                             }
                             let params = AdvertisementParameters {
@@ -359,7 +357,7 @@ async fn run_ble_keyboard<
                                 ..Default::default()
                             };
                             let data = Advertisement::NonconnectableScannableUndirected {
-                                adv_data: b"\x02\x01\x06\x03\x03\x0f\x18\x09\x09MAP03-BT",
+                                adv_data: b"\x02\x01\x06\x03\x03\x0f\x18\x09\x09MAP04-BT",
                                 scan_data: &[],
                             };
                             let beacon = embassy_time::with_timeout(
@@ -368,7 +366,7 @@ async fn run_ble_keyboard<
                             if !matches!(&beacon, Ok(Ok(_))) { warn!("Mapper advertising failed"); }
                             Timer::after_secs(60).await;
                             drop(beacon);
-                            for part in parts { let _ = server.set(part, &[0; 20]); }
+                            for part in parts { let _ = server.set(part, &[0; 154]); }
                             while service.mapper_held() { Timer::after_millis(100).await; }
                             held = 0;
                         }
@@ -391,7 +389,7 @@ async fn run_ble_keyboard<
                         // When the profile changes, manually disconnect from the current host
                         disconnect(&conn).await;
                     }
-                    for part in parts { let _ = server.set(part, &[0; 20]); }
+                    for part in parts { let _ = server.set(part, &[0; 154]); }
                 }
                 Either::First(Err(BleHostError::BleHost(Error::Timeout))) => {
                     warn!("Advertising timeout, sleep and wait for any key");

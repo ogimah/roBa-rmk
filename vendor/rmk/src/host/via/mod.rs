@@ -24,19 +24,23 @@ pub struct VialService<'a> {
 impl<'a> VialService<'a> {
     #[cfg(all(feature = "_ble", feature = "host_lock"))]
     pub(crate) fn mapper_held(&self) -> bool {
-        self.ctx.keymap_dimensions().0 == 5 && self.ctx.keymap_dimensions().1 == 11
+        self.ctx.keymap_dimensions() == (5, 11, 8)
             && self.ctx.keymap.read_matrix_key(0, 6) && self.ctx.keymap.read_matrix_key(0, 10)
     }
 
-    pub(crate) fn mapper_layer_zero(&self) -> [u8; 114] {
-        let mut result = [0; 114];
-        result[..4].copy_from_slice(b"MAP3");
-        for i in 0..55 {
-            let action = self.ctx.get_action(0, i / 11, i % 11);
-            let offset = 4 + i as usize * 2;
-            result[offset..offset+2].copy_from_slice(&to_via_keycode(action).to_be_bytes());
+    // Six 74-code pages retain the existing GATT handles. Final four slots are padding.
+    pub(crate) fn mapper_page(&self, page: u8, generation: u8) -> [u8; 154] {
+        let mut packet = [0; 154];
+        packet[..4].copy_from_slice(b"MAP4");
+        packet[4] = generation;
+        packet[5] = page;
+        for (j, slot) in packet[6..].chunks_exact_mut(2).enumerate() {
+            let i = page as usize * 74 + j;
+            if i >= 440 { break; }
+            let action = self.ctx.get_action((i / 55) as u8, (i % 55 / 11) as u8, (i % 11) as u8);
+            slot.copy_from_slice(&to_via_keycode(action).to_be_bytes());
         }
-        result
+        packet
     }
 
     pub fn new(keymap: &'a KeyMap<'a>, config: &RmkConfig<'static>) -> Self {
