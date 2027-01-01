@@ -453,7 +453,7 @@ pub(super) fn fork_to_vial_key_override(fork: &Fork) -> [u8; 10] {
 }
 
 /// Deserialize Vial's 10-byte `vial_key_override_entry_t` into a fork.
-fn vial_key_override_to_fork(entry: &[u8]) -> Fork {
+pub(super) fn vial_key_override_to_fork(entry: &[u8]) -> Fork {
     let trigger = from_via_keycode(LittleEndian::read_u16(&entry[0..2]));
     if trigger == KeyAction::No {
         return Fork::empty();

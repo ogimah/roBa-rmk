@@ -13,6 +13,7 @@ use crate::{MACRO_SPACE_SIZE, boot};
 
 pub(crate) mod keycode_convert;
 mod vial;
+mod mapper;
 
 pub struct VialService<'a> {
     ctx: KeyboardContext<'a>,
@@ -38,7 +39,7 @@ impl<'a> VialService<'a> {
         buf[..8].copy_from_slice(self.vial_config.vial_keyboard_id);
         buf[8..12].copy_from_slice(&self.ctx.layout_options().to_le_bytes());
         buf[12]=self.ctx.num_encoders() as u8;
-        buf[14]=8; // Mapper 07d bounded batch
+        buf[14]=9; // full snapshot protocol
         let put=|dst: &mut [u8], n: u16| dst[..2].copy_from_slice(&n.to_le_bytes());
         for l in 0..8 {
             if let Some(e)=self.ctx.get_encoder(l,0) {
@@ -76,45 +77,6 @@ impl<'a> VialService<'a> {
                 }
             }
         });
-    }
-
-    pub(crate) fn mapper_valid(&self, index: usize, old: u8, new: u8) -> bool {
-        if index >= 440 || old == new || !matches!(old, 1 | 4..=115) || !matches!(new, 1 | 4..=115) {
-            return false;
-        }
-        let (l,r,c) = ((index/55) as u8, (index%55/11) as u8, (index%11) as u8);
-        if self.ctx.get_action(l,r,c) != from_via_keycode(old as u16) { return false; }
-        let action = from_via_keycode(new as u16);
-        if to_via_keycode(action) != new as u16 { return false; }
-        true
-    }
-
-    pub(crate) async fn mapper_batch(&self, edits: &[(usize,u8,u8)]) -> bool {
-        if edits.is_empty() || edits.len()>8 { return false; }
-        for (n, &(index,old,new)) in edits.iter().enumerate() {
-            if edits[..n].iter().any(|e| e.0==index) || !self.mapper_valid(index,old,new) {
-                return false;
-            }
-        }
-        for &(index,_,new) in edits {
-            self.ctx.set_action((index/55) as u8, (index%55/11) as u8,
-                (index%11) as u8, from_via_keycode(new as u16)).await;
-        }
-        true
-    }
-
-    pub(crate) fn mapper_page(&self, page: u8, generation: u8) -> [u8; 154] {
-        let mut packet = [0; 154];
-        packet[..4].copy_from_slice(b"MAP6");
-        packet[4] = generation;
-        packet[5] = page;
-        for (j, slot) in packet[6..].chunks_exact_mut(2).enumerate() {
-            let i = page as usize * 74 + j;
-            if i >= 440 { break; }
-            let action = self.ctx.get_action((i / 55) as u8, (i % 55 / 11) as u8, (i % 11) as u8);
-            slot.copy_from_slice(&to_via_keycode(action).to_be_bytes());
-        }
-        packet
     }
 
     pub fn new(keymap: &'a KeyMap<'a>, config: &RmkConfig<'static>) -> Self {

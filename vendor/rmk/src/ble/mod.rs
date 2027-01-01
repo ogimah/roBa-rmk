@@ -348,23 +348,25 @@ async fn run_ble_keyboard<
                             if held < 16 { continue; }
                             generation = generation.wrapping_add(1).max(1);
                             let token = embassy_time::Instant::now().as_ticks().to_be_bytes();
-                            let mut extra = [0u8; 1760];
-                            service.mapper_extra(&mut extra);
-                            let publish = |bank: u8| {
+                            let mut snapshot = [0u8;2640];
+                            service.capture(&mut snapshot);
+                            let mut target = snapshot;
+                            let publish = |bank: u8, bytes: &[u8;2640]| {
                                 for (i, part) in parts.into_iter().enumerate() {
-                                    let mut packet = service.mapper_page(i as u8, generation);
-                                    if bank != 0 {
-                                        let start = (bank as usize - 1)*880 + i*148;
-                                        let n = if i==5 {140} else {148};
-                                        packet[6..6+n].copy_from_slice(&extra[start..start+n]);
-                                    }
+                                    let mut packet = [0u8;154];
+                                    packet[..4].copy_from_slice(b"MAP6");
+                                    packet[4]=generation;
+                                    packet[5]=i as u8;
+                                    let start = bank as usize*880+i*148;
+                                    let n=if i==5 {140} else {148};
+                                    packet[6..6+n].copy_from_slice(&bytes[start..start+n]);
                                     packet[5] += bank*6;
                                     if i == 5 { packet[146..].copy_from_slice(&token); }
                                     let _ = server.set(part, &packet);
                                 }
                             };
                             if server.set(&server.mapper.trial, &[0;12]).is_err() { continue; }
-                            publish(0);
+                            publish(0,&snapshot);
                             let params = AdvertisementParameters {
                                 interval_min: Duration::from_millis(200),
                                 interval_max: Duration::from_millis(200),
@@ -378,11 +380,10 @@ async fn run_ble_keyboard<
                                 Duration::from_secs(2), peripheral.advertise(&params, data),
                             ).await;
                             if !matches!(&beacon, Ok(Ok(_))) { warn!("Mapper advertising failed"); }
-                            let end = embassy_time::Instant::now() + Duration::from_secs(60);
+                            let mut end = embassy_time::Instant::now() + Duration::from_secs(60);
                             let mut bank = 0;
-                            let mut staged = None;
-                            let mut edits = [(0usize,0u8,0u8);8];
-                            let mut count = 0usize;
+                            let mut stage = mapper_stage::Stage::default();
+                            let limit = end + Duration::from_secs(300);
                             let mut used = false;
                             let mut released = false;
                             let mut again = 0;
@@ -398,31 +399,26 @@ async fn run_ble_keyboard<
                                     if again >= 32 { break; }
                                 }
                                 if let Ok(cmd) = server.get(&server.mapper.trial) {
-                                    if cmd[1] != generation || cmd[4..] != token { continue; }
+                                    if cmd[4..] != token { continue; }
                                     if server.set(&server.mapper.trial, &[0;12]).is_err() { break; }
-                                    if bank == 2 && !used && matches!(cmd[0],9|10) {
-                                        if count == edits.len() { break; }
-                                        if cmd[0] == 9 {
-                                            let i = u16::from_be_bytes([cmd[2],cmd[3]]) as usize;
-                                            if staged.is_some() || i >= 440 { break; }
-                                            staged = Some(i);
-                                        } else {
-                                            let Some(i) = staged.take() else { break; };
-                                            edits[count] = (i,cmd[2],cmd[3]);
-                                            count += 1;
-                                        }
+                                    if bank == 2 && !used && cmd[0] & 0xf0 == 0x80 {
+                                        if !stage.push(&mut target,&cmd) { break; }
+                                        end=core::cmp::min(limit,embassy_time::Instant::now()+Duration::from_secs(60));
                                         let mut ack = [0u8;154];
                                         ack[..12].copy_from_slice(&cmd);
                                         if server.set(parts[0], &ack).is_err() { break; }
-                                    } else if bank == 2 && !used && cmd[0] == 11 {
-                                        if staged.is_some() || cmd[2] as usize != count || cmd[3]!=0 { break; }
+                                    } else if cmd[1]!=generation { break; }
+                                    else if bank == 2 && !used && cmd[0] == 12 {
+                                        if !stage.complete(&cmd) { break; }
                                         used = true;
-                                        if !service.mapper_batch(&edits[..count]).await { break; }
+                                        if !service.commit_mapper(&snapshot,&target).await { break; }
+                                        service.capture(&mut snapshot);
+                                        end=embassy_time::Instant::now()+Duration::from_secs(30);
                                         bank = 0;
-                                        publish(bank);
+                                        publish(bank,&snapshot);
                                     } else if cmd[0] == 6 && cmd[2] == bank+1 && cmd[2] <= 2 && cmd[3] == 0 {
                                         bank += 1;
-                                        publish(bank);
+                                        publish(bank,&snapshot);
                                     }
                                 }
                             }
@@ -1151,3 +1147,5 @@ mod tests {
         });
     }
 }
+
+mod mapper_stage;

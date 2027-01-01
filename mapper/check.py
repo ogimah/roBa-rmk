@@ -24,5 +24,5 @@ for i in range(6):
     assert f'f96d783{i}-9383-4bea-820a-bd742a1215bc", read, permissions(encrypted)' in gatt
     assert f'part{i}: [u8; 154]' in gatt
 assert gatt.count("write, permissions(encrypted)") == 1
-assert 'b"MAP6"' in Path('vendor/rmk/src/host/via/mod.rs').read_text()
+assert 'b"MAP6"' in ble
 print('Base, unlock, TD capacity, layout, advertising and 6 read-only encrypted characteristics OK')

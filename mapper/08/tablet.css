@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+[data-testid="tabbed-keycodes-root"],
+[data-testid="tabbed-keycodes-root"] .grid-rows-1 {
+  min-width: 0;
+}
+[data-testid="tabbed-keycodes-root"] .grid-rows-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1200px) {
+  [data-testid="editor-content"] { padding: 6px; }
+  [data-testid="keymap-picker-region"] { min-height: 188px; }
+  [data-testid="keymap-picker-region"] > .shrink-0 { width: 136px; }
+  [data-testid="tabbed-keycodes-root"] > :first-child .overflow-x-auto {
+    flex-wrap: wrap;
+  }
+  [data-testid="tabbed-keycodes-root"] > :first-child .overflow-x-auto button {
+    padding-inline: 5px;
+    min-height: 32px;
+  }
+  [data-testid="tabbed-keycodes-root"] .grid-rows-1 > .overflow-y-auto {
+    min-width: 0;
+    overflow: auto;
+  }
+  [data-testid="tabbed-keycodes-root"] .grid-rows-1 > .overflow-y-auto > .flex.gap-x-3 {
+    flex-wrap: wrap;
+  }
+}
+@media (pointer: coarse) {
+  [data-testid="tabbed-keycodes-root"] .justify-between > p.text-content-muted { display:none; }
+}
