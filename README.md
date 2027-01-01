@@ -1,3 +1,7 @@
+# Mapper 06e | Override照合
+
+[06e](mapper/06e/index.html) は06cのJSONと.vilを端末内で比較。Pipette Desktop の src-tauri/crates/pipette-keyboard-data/src/vil_compat.rs の7項目をRMKの10バイトに変換。欠落・範囲外・未知コードは未照合。差分は.vil → 06c の順で16進表示。テストは cd mapper/06e の後 node test.cjs。
+
 # Mapper 06d | 保存済みファイルの閲覧と照合
 
 [06d](mapper/06d/index.html) で06cのJSONを開き、任意で同機種の.vilを比較。通信・本体書込なし。Vial UIDは64ビット整数として照合し、個体識別はしません。差分の方向は.vilから06c。マクロはASCII文字列、基本キーのtap/down/up、数値delayをバイト列に変換。Overrideは10バイト配列だけを比較。未対応の表現と欠落項目は未照合。復旧用の.vilはそのまま保管してください。テストは cd mapper/06d に続けて node test.cjs。
