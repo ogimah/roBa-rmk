@@ -15,7 +15,7 @@ NAMES = {
  'LALT':'LAlt','LGUI':'LGui','LCTRL':'LCtrl','LCTL':'LCtrl','LSHIFT':'LShift','LSFT':'LShift',
  'CAPSLOCK':'CapsLock','NUMLOCK':'NumLock','LEFT':'Left','RIGHT':'Right','UP':'Up','DOWN':'Down',
  'HOME':'Home','END':'End','PGUP':'PageUp','PGDOWN':'PageDown',
- 'KP_PLUS':'KpPlus','KP_MINUS':'KpMinus','KP_ASTERISK':'KpAsterisk','KP_SLASH':'KpSlash',
+ 'KP_DOT':'KpDot','KP_PLUS':'KpPlus','KP_MINUS':'KpMinus','KP_ASTERISK':'KpAsterisk','KP_SLASH':'KpSlash',
  'WH_D':'MouseWheelDown','WH_U':'MouseWheelUp','WH_L':'MouseWheelLeft','WH_R':'MouseWheelRight',
  **{f'BTN{i}':f'MouseBtn{i}' for i in range(1,9)},
  **{f'KP_{i}':f'Kp{i}' for i in range(10)},
@@ -43,16 +43,16 @@ def key(code):
 
 def q(s):return json.dumps(s,ensure_ascii=False)
 
-def render(source,template):
+def render(source,template,*,personal=False):
     if source.get('uid')!=int.from_bytes(bytes.fromhex('b9bc09b29d374cea'),'little'):
         raise ValueError('Unexpected Vial keyboard UID')
     layout=source['layout'];td=source['tap_dance'];macros=source['macro']
     if len(layout)!=8 or any(len(l)!=5 or any(len(r)!=11 for r in l) for l in layout):
         raise ValueError('Expected eight 5x11 layers')
     if len(td)!=32:raise ValueError('Expected 32 tap-dance entries')
-    if any(any(c!='KC_NO' for c in row) for row in source.get('combo',[])):
+    if not personal and any(any(c!='KC_NO' for c in row) for row in source.get('combo',[])):
         raise ValueError('Active combo conversion requires explicit support')
-    if source.get('key_override') or source.get('alt_repeat_key'):
+    if (not personal and source.get('key_override')) or source.get('alt_repeat_key'):
         raise ValueError('Active overrides require explicit support')
     config=tomllib.loads(template)
     mapping=[tuple(map(int,m)) for m in re.findall(r'\((\d+),(\d+)\)',config['layout']['map'])]
@@ -62,6 +62,16 @@ def render(source,template):
     aliases=template[template.index('[aliases]'):template.index('[[keymap.layer]]')]
     settings=source['settings']
     supported={'2','6','7','18','19','22','23','26','27'}
+    if personal:
+        if any(len(row)!=5 for row in source['combo']) or any(len(row)!=5 for row in td):
+            raise ValueError('Expected five fields per combo and tap dance')
+        if source.get('via_protocol')!=9 or source.get('vial_protocol')!=6:
+            raise ValueError('Expected VIA 9, Vial 6')
+        if any(c == -1 for layer in layout for row in layer for c in row):
+            raise ValueError('Undefined key in full 440-cell layout')
+        supported.add('25')
+        if source['layout_options'] != 0 or settings['25'] != 0 or len(macros)!=32:
+            raise ValueError('Expected stock layout, 0 quick tap and 32 macros')
     if settings.keys()-supported:raise ValueError('Unrecognized behavior setting')
     if settings['18']!=20 or settings['19']!=20:raise ValueError('Tap intervals differ from the pinned RMK defaults')
     b=['# Startup defaults imported from config/261109_robaish.vil.',
@@ -72,6 +82,29 @@ def render(source,template):
        f'permissive_hold = {str(bool(settings["22"])).lower()}',
        f'hold_on_other_press = {str(bool(settings["23"])).lower()}',
        f'unilateral_tap = {str(bool(settings["26"])).lower()}','']
+    if personal:
+        b[0] = '# Startup defaults imported from a private Vial backup.'
+        combos = []
+        for index,row in enumerate(source['combo']):
+            keys = [k for k in row[:4] if k != 'KC_NO']
+            if len(row)!=5 or keys!=row[:len(keys)] or bool(keys)!=(row[4]!='KC_NO'):
+                raise ValueError('Unsupported combo')
+            if keys:
+                if len(combos)!=index:
+                    raise ValueError('Sparse combos are unsupported')
+                combos.append('{ actions = '+q([key(k) for k in keys])+', output = '+q(key(row[4]))+' }')
+        b[b.index('combos = []')] = 'combos = ['+', '.join(combos)+']'
+        for i,row in enumerate(source['key_override']):
+            if row['trigger']=='KC_NO':
+                if row['replacement']!='KC_NO' or any(v for k,v in row.items() if k not in ('trigger','replacement')):
+                    raise ValueError('Nonempty disabled override')
+                continue
+            if (row['layers'],row['trigger_mods'],row['negative_mod_mask'],row['suppressed_mods'],row['options'])!=(65535,1,0,0,135) or any(r['trigger']=='KC_NO' for r in source['key_override'][:i]):
+                raise ValueError('Expected contiguous Ctrl overrides with QMK default flags')
+            t=q(key(row['trigger']))
+            b += ['[[behavior.fork.forks]]','trigger = '+t,'negative_output = '+t,
+                  'positive_output = '+q(key(row['replacement'])),'match_any = "LCtrl"',
+                  'kept_modifiers = "LCtrl"','bindable = false','']
     for timeout in sorted({row[4] for row in td}):
         b += [f'[behavior.morse.profiles.vil_{timeout}]',f'hold_timeout = "{timeout}ms"',f'gap_timeout = "{timeout}ms"','']
     for row in td:
@@ -91,6 +124,9 @@ def render(source,template):
     for i,layer in enumerate(layout):
         vals=[]
         for r,c in mapping:
+            if personal:
+                vals.append(key(layer[r][c]))
+                continue
             # All virtual gesture slots are deliberately unassigned; physical V
             # on layer 3 defaults to the assignable non-typing trigger.
             vals.append('No' if (r==4 or (r,c)==(0,5)) else 'User10' if (i,r,c)==(3,2,3) else key(layer[r][c]))

@@ -1,3 +1,20 @@
+# Mapper 08 · 個人用ビルド
+
+このブランチには個人用の新しい配列ファイル・生成物を追加しません。ルートの既存UF2とZIPは過去の試験版です。個人用ファームはローカルで作成します。
+
+1. 08と同じRust 1.96.0、ARMビルドツール、Python 3.11以降を使います。
+2. リポジトリの外に新しい出力先を指定します。元の keyboard.toml は変更しません。
+
+```sh
+python3 scripts/prepare_personal.py /path/to/private.vil ../private-fw
+cd ../private-fw
+cargo build --locked --release --bin central --bin peripheral
+```
+
+初期値のみを設定し、既存の保存内容を強制的に上書きしません。マクロを含むため生成ディレクトリ・配布ファイルは非公開で管理してください。対象は8層各55枠、標準トラックボール、Quick Tap 0、連続したコンボと左Ctrlの標準Vial Overrideを使う構成です。任意のVial機種や設定を変換する汎用ツールではありません。設定の編集には[現行Web版の手順](mapper/daily/START.txt)を参照してください。
+
+以下は過去の開発記録です。
+
 # Mapper 07a · [公式Pipette画面のWeb検証と再現手順](mapper/07a/README.md)
 
 ファイル専用。06eと既存ファームは維持。実機への反映は未接続。
